@@ -635,6 +635,8 @@ export const t = {
 		// A-24 §8 Song making log (#2100); its failure sentence is A-06's (`home.needs.failed`, decision 3).
 		log: {
 			back: 'Processing metrics',
+			// The h1 until the song lands, so focus never meets an empty heading.
+			loading: 'Song making log',
 			sub: (artist: string, len: string, n: number) => `${artist} · ${len} long · sung ${n} times`,
 			fix: 'Fix this song',
 			cant: {

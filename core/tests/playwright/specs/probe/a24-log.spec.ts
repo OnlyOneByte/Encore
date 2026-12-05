@@ -136,6 +136,20 @@ test('A-24-AT-06: an unknown song is S-03, with the way back', async ({ world, b
 	await expect(page).toHaveURL(/\/admin\/metrics$/);
 });
 
+test('A-24: while the log loads, the focused heading names the screen', async ({ world, browser }) => {
+	const page = await admin(world, browser);
+	let release = () => {};
+	const held = new Promise<void>((r) => (release = r));
+	await page.route('**/api/admin/metrics/songs/**', async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.goto('/admin/metrics/bohemian');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(l.loading);
+	release();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bohemian Rhapsody');
+});
+
 test('A-24-AT-07: a model id breaks only at its underscores', async ({ world, browser }) => {
 	const page = await admin(world, browser);
 	// A song the log timed (each with HuBERT large), from the CSV; its columns before `error` hold no commas.

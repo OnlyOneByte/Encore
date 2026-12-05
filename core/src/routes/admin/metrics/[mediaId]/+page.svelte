@@ -173,7 +173,7 @@
 	</AdminPage>
 {:else}
 	<AdminPage
-		title={log?.media.title ?? ''}
+		title={log?.media.title ?? l.loading}
 		sub={log ? l.sub(log.media.artist, mmss(log.media.durationSec), log.sung) : undefined}
 		back={{ href: resolve('/admin/metrics'), label: l.back }}
 	>
