@@ -90,7 +90,7 @@ Two correct forms:
   way one of our class names is not. This is what `slider`, `progress`, `field-*`, `item` and
   `sonner` use.
 - put the class on a plain element **this** file renders. `card`, `input`, `native-select`, `badge`,
-  `skeleton`, `spinner` and `table` can do this because their root is a real tag.
+  `skeleton` and `spinner` can do this because their root is a real tag.
 
 Nothing checks this automatically any more: the broken form ships silently, so check reach by hand.
 

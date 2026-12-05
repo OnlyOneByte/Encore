@@ -7,8 +7,7 @@ import { error } from '@sveltejs/kit';
 /** Read once, at start. Vite sets DEV in `vite dev`; a build, and the unit tests, read it as not dev. */
 const PREVIEW = import.meta.env.DEV === true || process.env.ENCORE_PREVIEW_UI?.trim() === '1';
 
-/** Are the new screens being previewed? `/tv?ui=next` serves the new TV only then (ENC-TVF-001), and the admin gate
- *  sends a signed-out browser to the new sign-in only then (ENC-ADMA-001). */
+/** Are the new screens being previewed? `/tv?ui=next` serves the new TV only then (ENC-TVF-001). */
 export const previewUi = (): boolean => PREVIEW;
 
 /** 404 unless the new screens are being previewed. */

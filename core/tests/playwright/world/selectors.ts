@@ -323,19 +323,7 @@ export const SEL = {
 		'lyrics-case'
 	],
 
-	// dashboards (/stats, read by p11)
-	// `.encore-card`, not `.card`: the vendored Card component renders `encore-card`, so the ported `.card`
-	// form resolved against NOTHING on /stats — a selector that can only ever report "absent".
-	dashCard: '.encore-card',
-	dashCardTable: '.encore-card table',
-	dashTileNumber: '.tile .n',
-	/** A comma UNION. The `:not()` arguments are EXCLUSIONS the source need not render, and `+` resolves
-	 *  like `>`: both sides must exist, their relative position is not source-checkable. */
-	dashChartOrBody: '.encore-card h2 + .bars, .encore-card h2 + :not(table):not(.note):not(.scroller)',
-
-	// admin (/admin — the entry-delete surface admin-delete drives)
-	adminSongRow: "[data-slot='item']",
-	/** The first-step Delete button: arms the confirm, and is not itself the commit. */
-	adminDelete: "[data-act='arm-delete']",
-	adminConfirmDelete: "[data-act='confirm-delete']"
+	// The vendored Card component renders `encore-card`, not `.card` (p10 reads its colours). The /stats and old
+	// /metrics dashboards p11 read are gone: G-05 and ENC-ADMA-090.
+	dashCard: '.encore-card'
 } as const;

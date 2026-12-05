@@ -7,7 +7,6 @@ import { WorkerHub, workerProfile, resolvedFacts } from '$lib/server/jobs/worker
 import { WorkerRegistry } from '$lib/server/jobs/registry';
 import { JobRepository } from '$lib/server/jobs/repository';
 import { AttemptLedger } from '$lib/server/jobs/attempts';
-import { modelFacts, workerFacts } from '$lib/metrics-format';
 import { toAudit } from '../../../../src/routes/api/audit/[mediaId]/audit-shape';
 import type { Media, WorkerMessage } from '$lib/contract';
 
@@ -235,30 +234,6 @@ test('demucsJobs is a count like threads', () => {
 	expect(workerProfile({ demucsJobs: 0 })).toEqual({});
 });
 
-test('/metrics lists what a worker resolved before what it measured', () => {
-	expect(workerFacts({ ...PROFILE, demucsJobs: 2 }, { cpuCount: 8 })).toEqual([
-		['hardware', 'cuda:0'],
-		['runtime', 'torch'],
-		['torch threads', '16'],
-		['demucs jobs', '2'],
-		['cpu cores', '8']
-	]);
-	expect(workerFacts(null, null)).toEqual([]);
-});
-
-test('/metrics says the device once: a resolved device hides the host accelerator', () => {
-	const host = { accelerator: 'cuda', deviceName: 'NVIDIA RTX 4070' };
-	expect(workerFacts({ device: 'cuda' }, host)).toEqual([
-		['hardware', 'NVIDIA GPU'],
-		['gpu', 'NVIDIA RTX 4070']
-	]);
-	// An older worker sends no profile, so the host's accelerator is all there is.
-	expect(workerFacts(null, host)).toEqual([
-		['hardware', 'NVIDIA GPU'],
-		['gpu', 'NVIDIA RTX 4070']
-	]);
-});
-
 test('the rest of the profile, and what was set by hand, is held to known names and sane values', () => {
 	expect(
 		workerProfile({ concurrency: 2, asrCompute: 'int8', warmup: false, handSet: ['warmup', 'threads', 'threads'] })
@@ -276,44 +251,35 @@ test('every attempt records the jobs at once, the demucs jobs, the speech comput
 	const [a] = attempts.byMedia('m1');
 	expect([a.concurrency, a.demucsJobs, a.asrCompute, a.handSet]).toEqual([2, 4, 'float16', 'concurrency']);
 	const audit = toAudit(a);
-	expect([audit.models.concurrency, audit.models.demucsJobs, audit.handSet]).toEqual(['2', '4', ['concurrency']]);
-	const facts = modelFacts(audit.models, audit.handSet);
-	expect(facts).toContainEqual(['jobs at once', '2 (set by hand)']);
-	// The box picks the compute type, the threads and the demucs jobs (#1284).
-	expect(facts).toContainEqual(['speech compute', 'float16 (auto)']);
-	expect(facts).toContainEqual(['torch threads', '16 (auto)']);
-	expect(facts).toContainEqual(['demucs jobs', '4 (auto)']);
+	expect([audit.models.concurrency, audit.models.demucsJobs, audit.models.asrCompute, audit.handSet]).toEqual([
+		'2',
+		'4',
+		'float16',
+		['concurrency']
+	]);
 });
 
-test('the voice detection threads reach every attempt, the audit and /metrics, set by hand or picked (#1416)', () => {
+test('the voice detection threads reach every attempt and the audit, set by hand or picked (#1416)', () => {
 	const { hub, jobs, attempts } = harness();
 	jobs.enqueue('m1', 'stems', 0, T0);
 	hub.handle(hello({ ...PROFILE, threads: 32, vadThreads: 16, handSet: ['vadThreads'] }));
 	const [a] = attempts.byMedia('m1');
 	expect([a.threads, a.vadThreads, a.handSet]).toEqual([32, 16, 'vadThreads']);
 	const audit = toAudit(a);
-	expect(modelFacts(audit.models, audit.handSet)).toContainEqual(['voice detection threads', '16 (set by hand)']);
-	expect(workerFacts({ device: 'cpu', threads: 32, vadThreads: 16, handSet: [] }, null)).toContainEqual([
-		'voice detection threads',
-		'16 (auto)'
-	]);
+	expect([audit.models.vadThreads, audit.handSet]).toEqual(['16', ['vadThreads']]);
 	// Bounded like `threads`: a junk value is dropped and the worker still joins.
 	expect(workerProfile({ vadThreads: -1 })).toEqual({});
 	expect(workerProfile({ vadThreads: 'lots' })).toEqual({});
 });
 
-test('the warm separator reaches every attempt, the audit and /metrics, set by hand or picked', () => {
+test('the warm separator reaches every attempt and the audit, set by hand or picked', () => {
 	const { hub, jobs, attempts } = harness();
 	jobs.enqueue('m1', 'stems', 0, T0);
 	hub.handle(hello({ ...PROFILE, warmSeparator: true, handSet: ['warmSeparator'] }));
 	const [a] = attempts.byMedia('m1');
 	expect([a.threads, a.warmSeparator, a.handSet]).toEqual([16, true, 'warmSeparator']);
 	const audit = toAudit(a);
-	expect(modelFacts(audit.models, audit.handSet)).toContainEqual(['warm separator', 'on (set by hand)']);
-	expect(workerFacts({ device: 'cpu', warmSeparator: false, handSet: [] }, null)).toContainEqual([
-		'warm separator',
-		'off (auto)'
-	]);
+	expect([audit.models.warmSeparator, audit.handSet]).toEqual(['on', ['warmSeparator']]);
 	expect(stamped('fetch', { ...GPU, warmSeparator: true }).warmSeparator).toBeNull(); // a fetch runs no separator
 	expect(stamped('stems', PROFILE).warmSeparator).toBeNull(); // an older worker does not say
 	expect(workerProfile({ warmSeparator: 'yes' })).toEqual({});
@@ -325,19 +291,7 @@ test('a worker too old to say what it set by hand records null, not "all auto"',
 	hub.handle(hello(PROFILE));
 	const a = attempts.byMedia('m1')[0];
 	expect(a.handSet).toBeNull();
-	expect(modelFacts(toAudit(a).models, toAudit(a).handSet)).toContainEqual(['torch threads', '16']);
-});
-
-test('/metrics marks each setting of a worker as set by hand or picked by the box', () => {
-	const profile = { device: 'cpu', threads: 6, demucsJobs: 4, concurrency: 2, asrCompute: 'float32', warmup: true };
-	expect(workerFacts({ ...profile, handSet: ['threads'] }, null)).toEqual([
-		['hardware', 'CPU (auto)'],
-		['torch threads', '6 (set by hand)'],
-		['demucs jobs', '4 (auto)'],
-		['jobs at once', '2 (auto)'],
-		['speech compute', 'float32 (auto)'],
-		['warm-up at boot', 'on (auto)']
-	]);
+	expect([toAudit(a).models.threads, toAudit(a).handSet]).toEqual(['16', null]);
 });
 
 test('the per-song audit shows the threads an attempt ran with', () => {

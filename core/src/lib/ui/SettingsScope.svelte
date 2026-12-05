@@ -83,7 +83,7 @@
 					>
 					<InfoTip text="Open the link Encore showed when it started, on this phone: {locked.hostLink}" />
 				</div>
-				<Button variant="outline" size="block" href="/host">I have the host key</Button>
+				<Button variant="outline" size="block" href="/admin/sign-in">I have the host key</Button>
 			</div>
 		{/if}
 

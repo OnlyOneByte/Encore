@@ -689,7 +689,14 @@ const METRICS_SPELLINGS = [
 	'/api/%256Detrics'
 ];
 const CSV_SPELLINGS = ['/api/metrics?format=csv', '/api/%6Detrics?format=csv', '/api/metrics/?format=csv'];
-const PAGE_SPELLINGS = ['/metrics/m1', '/%6Detrics/m1', '/%61dmin', '/admin/', '/x/../admin', '/metrics/%2E%2E/admin'];
+const PAGE_SPELLINGS = [
+	'/admin/metrics/m1',
+	'/%61dmin/metrics/m1',
+	'/%61dmin',
+	'/admin/',
+	'/x/../admin',
+	'/admin/metrics/%2E%2E'
+];
 const SIZES_SPELLINGS = [
 	'/api/admin/library/sizes',
 	'/api/admin/library/%73izes',

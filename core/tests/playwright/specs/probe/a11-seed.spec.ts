@@ -25,10 +25,7 @@ test('A-11 seed: the admin keeps, remakes and deletes, one and many, with Undo; 
 		const caroline = (await world.awaitDemoTrack('caroline')).id;
 		await ana.setViewportSize({ width: 390, height: 844 });
 
-		// From /admin's Songs.
-		await ana.goto('/admin');
-		await ana.getByRole('link', { name: 'All songs' }).click();
-		await expect(ana).toHaveURL(/\/admin\/library$/);
+		await ana.goto('/admin/library');
 		await expect(ana.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
 		const rows = ana.locator('[data-testid="manage-row"]');
 		await expect(rows).toHaveCount(2);

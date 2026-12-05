@@ -157,8 +157,9 @@ test('--line is unchanged and still fails 3:1, so the fix cannot have been a glo
 	   attract became one column: its two-pane divider is gone (15 - 1). 15 since the account sheet (proposal 30 v2):
 	   its grab handle, decoration as the reaction sheet's is (14 + 1). 14 since D-44 cut the TV's corner progress
 	   pill (15 - 1). 13 since G-05's switch deleted the old home and its library shelf (14 - 1). 12 since the old
-	   You page went, and the account sheet's handle with it (13 - 1). */
-	expect(filesSpelling('var(--line)').length).toBe(12);
+	   You page went, and the account sheet's handle with it (13 - 1). 11 since the unused vendored `ui/table` was
+	   deleted with the old /metrics (12 - 1). */
+	expect(filesSpelling('var(--line)').length).toBe(11);
 
 	/* THE --line FAMILY AS A BORDER UTILITY IS CONFINED TO VENDORED REGISTRY CODE, which is the invariant the count
 	   was standing in for and the one it could not express. A new decorative hairline in this app is authored CSS

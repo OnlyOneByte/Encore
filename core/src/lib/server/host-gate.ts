@@ -6,6 +6,7 @@ import type { ApiError, ErrorCode } from '$lib/contract';
 import { DEVICE_COOKIE, DEVICE_COOKIE_SECURE } from '$lib/server/people/repository';
 import { SESSION_COOKIE } from '$lib/server/singers/repository';
 import { hostByTokens } from '$lib/server/host-check';
+import { signInHref } from '$lib/admin/next';
 
 /** The admin key's own session, without the admin-account path: only a key holder may turn that flag on. */
 export function holdsHostKey(cookies: Pick<Cookies, 'get'>): boolean {
@@ -82,8 +83,7 @@ export function requireAdmin(cookies: Pick<Cookies, 'get'>): Response | null {
 	return isHost(cookies) ? null : adminRefused(cookies);
 }
 
-/** For a host-only PAGE load: anyone else goes to /host, which says how to unlock, and comes back after. */
+/** For a host-only PAGE load: anyone else goes to A-04's sign-in, and comes back after. */
 export function requireHost({ cookies, url }: { cookies: Pick<Cookies, 'get'>; url: URL }): void {
-	// shortcut: old-UI shim for D-03; A-04's switch PR points this at /admin/sign-in.
-	if (!isHost(cookies)) redirect(303, `/host?next=${encodeURIComponent(`${url.pathname}${url.search}`)}`);
+	if (!isHost(cookies)) redirect(303, signInHref(url.pathname, url.search));
 }

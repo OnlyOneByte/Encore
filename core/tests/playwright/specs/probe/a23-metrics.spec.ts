@@ -196,10 +196,11 @@ test.describe('on a real core, with a real failure', () => {
 	});
 });
 
-test.describe('on a box without the preview (PH-01: A-23 switches with ENC-ADMA-090)', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('A-23 is not there yet: the admin gets a 404', async ({ world, browser }) => {
+	test('A-23 is live: the admin gets the page', async ({ world, browser }) => {
 		const page = await admin(world, browser);
-		expect((await page.goto('/admin/metrics'))?.status()).toBe(404);
+		expect((await page.goto('/admin/metrics'))?.status()).toBe(200);
+		await expect(page.getByRole('heading', { level: 1, name: mt.title })).toBeVisible();
 	});
 });

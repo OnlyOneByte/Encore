@@ -22,7 +22,7 @@
 	// PH-01: S-02 and S-03 go live with switch group 1 (#2000); until then only a dev build or a previewed route group
 	// (DL-BLD-58, whose own loads 404 unless previewed) draws them. #2000 deletes `fresh`.
 	const fresh = $derived(import.meta.env.DEV || /^\/\((client|moment)\)\//.test(page.route.id ?? ''));
-	// shortcut: /tv and /admin keep the old page until their own ship (04 and the admin specs).
+	// shortcut: /tv keeps the old page until it ships (04). /admin has its own +error.svelte (ENC-ADMA-090).
 	const old = $derived(!fresh || /^\/(tv|admin)(\/|$)/.test(page.url.pathname));
 	const notFound = $derived(page.status === 404);
 	// shortcut: with no party store here the page cannot read your place, so only a phone on /join (not joined) drops

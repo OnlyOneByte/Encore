@@ -1,12 +1,12 @@
-// THE HOST KEY'S SURFACES (proposal 30): what a guest sees on the room and machine settings, the /host door before
-// and after the key, and the TV, which the key does not touch. `HOST_SHOTS_OUT=<dir>` writes the PNGs there.
+// THE HOST KEY'S SURFACES (proposal 30): what a guest sees on the room and machine settings before and after the key,
+// and the TV, which the key does not touch. `HOST_SHOTS_OUT=<dir>` writes the PNGs there.
 import { test, expect } from '../../world/fixtures';
 import { SEL } from '../../world/selectors';
 import type { Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-test('host: locked settings, the /host door, and the TV', async ({ world }, testInfo) => {
+test('host: locked settings and the TV', async ({ world }, testInfo) => {
 	const out = process.env.HOST_SHOTS_OUT ?? testInfo.outputDir;
 	mkdirSync(out, { recursive: true });
 
@@ -34,10 +34,8 @@ test('host: locked settings, the /host door, and the TV', async ({ world }, test
 	await both(ana, '/settings', '#rotation', 'settings-guest');
 	await expect(ana.locator('#host-only')).toHaveCount(0);
 	await both(ana, '/settings/server', '#host-only', 'settings-server-guest');
-	await both(ana, '/host', '#host-off', 'host-guest');
 
 	await world.becomeHost(ana);
-	await both(ana, '/host', '#host-on', 'host-host');
 	await both(ana, '/settings', '#rotation', 'settings-host');
 	await both(ana, '/settings/server', '#karaoke', 'settings-server-host');
 	await expect(ana.locator('#host-only')).toHaveCount(0);

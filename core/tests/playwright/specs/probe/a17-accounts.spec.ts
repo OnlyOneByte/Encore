@@ -38,22 +38,20 @@ const shot = async (page: Page, name: string) => {
 	if (dir) await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
 };
 
-test('A-17 on a normal box: signed out it sends you to sign in; the key reaches it from /admin', async ({
+test('A-17 on a normal box: signed out it sends you to sign in; signed in, Back is the More hub', async ({
 	world,
 	browser
 }) => {
-	const context = await browser.newContext({ baseURL: world.baseURL });
+	const context = await browser.newContext({ baseURL: world.baseURL, viewport: { width: 390, height: 844 } });
 	const page = await context.newPage();
 	await page.goto('/admin/accounts');
 	await expect(page).toHaveURL(new RegExp(`next=${encodeURIComponent('/admin/accounts')}`));
 	await expect(page.getByRole('heading', { level: 1, name: t.admin.accounts.title })).toHaveCount(0);
 	await withKey(page);
-	await page.goto('/admin');
-	await page.getByRole('link', { name: t.admin.accounts.adminPowerLink }).click();
-	await expect(page).toHaveURL(/\/admin\/accounts$/);
+	await page.goto('/admin/accounts');
 	await expect(page.getByRole('heading', { level: 1, name: t.admin.accounts.title })).toBeVisible();
-	// Back is the old /admin there (the More hub is a previewed box's).
-	await expect(page.getByRole('link', { name: t.admin.songFix.back })).toHaveAttribute('href', '/admin');
+	const back = page.getByRole('main').getByRole('link', { name: t.admin.more.title, exact: true });
+	await expect(back).toHaveAttribute('href', '/admin/more');
 });
 
 test('A-17: tonight’s room host who isn’t an admin gets neither the page nor the switch', async ({

@@ -191,10 +191,10 @@ test.describe('on a real core, with a song a worker made', () => {
 	});
 });
 
-test.describe('on a box without the preview (PH-01: A-24 switches with ENC-ADMA-090)', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('A-24 is not there yet: the admin gets a 404', async ({ world, browser }) => {
+	test('A-24 is live: the admin gets the page', async ({ world, browser }) => {
 		const page = await admin(world, browser);
-		expect((await page.goto('/admin/metrics/bohemian'))?.status()).toBe(404);
+		expect((await page.goto('/admin/metrics/bohemian'))?.status()).toBe(200);
 	});
 });

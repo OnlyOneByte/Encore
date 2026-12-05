@@ -222,13 +222,12 @@ test('A-06-AT-09: the first Needs you fix is in view at 390 × 844 and 1280 × 8
 	}
 });
 
-test.describe('on a box without the preview (PH-01: A-06 switches with ENC-ADMA-090)', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('/admin is still the old Accounts page', async ({ world, browser }) => {
+	test('/admin is A-06 for everyone', async ({ world, browser }) => {
 		const page = await admin(world, browser);
 		await page.goto('/admin');
-		await expect(heading(page)).toHaveCount(0);
-		await expect(page.getByRole('heading', { name: 'Accounts' })).toBeVisible();
+		await expect(heading(page)).toBeVisible();
 	});
 });
 

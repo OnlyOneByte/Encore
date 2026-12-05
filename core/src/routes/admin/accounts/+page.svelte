@@ -1,9 +1,6 @@
 <!-- A-17 Accounts (/admin/accounts): every saved account, last seen newest first, 50 a page (D-46), each row a link to
   its A-18. Each login's admin power is a switch here too (#2096): giving it needs the key's own session and asks first
-  (R4B-01), taking it away doesn't. The server signs that person's kept phones out when it's given.
-  It replaces a capability that's live, so it serves a normal box too, as A-12's stopgap does: there Back is the old
-  /admin, which links here (the More hub is a previewed box's). A row opens A-18, a previewed box's until the switch
-  PRs, so the switch stays here for a normal box. -->
+  (R4B-01), taking it away doesn't. The server signs that person's kept phones out when it's given. Back is the More hub. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -95,9 +92,7 @@
 <AdminPage
 	title={k.title}
 	sub={rows?.length ? k.sub(rows.length) : undefined}
-	back={data.admin.preview
-		? { href: resolve('/admin/more'), label: t.admin.more.title }
-		: { href: resolve('/admin'), label: t.admin.songFix.back }}
+	back={{ href: resolve('/admin/more'), label: t.admin.more.title }}
 >
 	{#if failed && !rows}
 		<p role="alert">{k.loadError} <Button variant="link" onclick={() => void load()}>{k.retry}</Button></p>

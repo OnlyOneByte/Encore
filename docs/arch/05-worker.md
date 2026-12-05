@@ -1212,8 +1212,8 @@ random shift makes each stem differ), not in the separator.
 
 **Every attempt reports its seconds per stage** (`workflows/stage_clock.py`): the step wrappers time each
 step they actually run (a step a resumed workflow replays reports nothing, and a step run twice is one
-stage, summed), `_run` puts them on `job:complete`'s `stages`, and core shows them on the speed page and
-in each song's history (`metrics-format.STAGE_LABELS`). On the run above, Chosen's lyrics were
+stage, summed), `_run` puts them on `job:complete`'s `stages`, and core stores them on the attempt, where
+`/api/audit/<mediaId>` returns them (no admin screen draws them since ENC-ADMA-090). On the run above, Chosen's lyrics were
 *listening for words 173 s · timing the words 74 s · reading captions 3 s*, which is how the slow song
 above was traced to whisper.
 

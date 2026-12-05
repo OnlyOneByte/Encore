@@ -394,7 +394,7 @@
 	<!-- Outside the inert panel, as on the other scopes (#1586). -->
 	{#snippet doors()}
 		<div class="rows">
-			<a class="door" href={resolve('/metrics')}>
+			<a class="door" href={resolve('/admin/metrics')}>
 				<Icon name="clock" /><span>Processing stats</span><Icon name="chevron-right" />
 			</a>
 			<!-- Host only, as /admin is: songs and accounts (#1653). -->

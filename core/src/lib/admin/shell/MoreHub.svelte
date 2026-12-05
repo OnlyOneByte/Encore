@@ -1,11 +1,11 @@
 <!-- 00-shell §5.5: the More tab's root, headed "Settings": every admin area that isn't Status, Box or Songs, as C13
-  navigate rows with the nav's badges. At ≥ 60em the same page renders (it isn't in the nav). -->
+  navigate rows with the nav's badges. At ≥ 60em the same page renders (it isn't in the nav). Network and About have
+  no row until A-14 and A-21 are built. -->
 <script lang="ts">
 	import SettingsGroup from '$lib/components/enc/settings/SettingsGroup.svelte';
 	import SettingsRow, { type SettingsControl } from '$lib/components/enc/settings/SettingsRow.svelte';
 	import Cloud from '$lib/components/enc/icons/Cloud.svelte';
 	import Disk from '$lib/components/enc/icons/Disk.svelte';
-	import Info from '$lib/components/enc/icons/Info.svelte';
 	import Key from '$lib/components/enc/icons/Key.svelte';
 	import Lock from '$lib/components/enc/icons/Lock.svelte';
 	import Mic from '$lib/components/enc/icons/Mic.svelte';
@@ -13,7 +13,6 @@
 	import Queue from '$lib/components/enc/icons/Queue.svelte';
 	import Screen from '$lib/components/enc/icons/Screen.svelte';
 	import Settings from '$lib/components/enc/icons/Settings.svelte';
-	import Wifi from '$lib/components/enc/icons/Wifi.svelte';
 	import { t } from '$lib/copy/en-admin';
 	import { badgesOf, inputOf, type Badge } from '../pulse';
 	import { adminStore as s } from '../store.svelte';
@@ -42,14 +41,12 @@
 		helper={free ? m.storage(free) : undefined}
 		control={nav('/admin/storage', badges.storage)}
 	/>
-	<SettingsRow icon={Wifi} label={rows.network} helper={m.network} control={nav('/admin/network', badges.network)} />
 	<SettingsRow
 		icon={Screen}
 		label={rows.tvExtras}
 		helper={m.tvExtras}
 		control={nav('/admin/tv-extras', badges.tvExtras)}
 	/>
-	<SettingsRow icon={Info} label={m.about} helper={m.aboutLine} control={nav('/admin/about')} />
 </SettingsGroup>
 <SettingsGroup title={m.groups.people}>
 	<SettingsRow icon={People} label={rows.accounts} helper={m.accounts} control={nav('/admin/accounts')} />

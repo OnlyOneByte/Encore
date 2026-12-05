@@ -497,7 +497,7 @@
 		<div class="rows doors">
 			<!-- shim: legacy-adapter. Party stats (/stats) went with G-05's switch. Guests get no metrics (D-16); the room switch PR drops the door. -->
 			{#if data.host}
-				<a class="door" href={resolve('/metrics')}>
+				<a class="door" href={resolve('/admin/metrics')}>
 					<Icon name="clock" /><span>Processing stats</span><Icon name="chevron-right" />
 				</a>
 			{/if}

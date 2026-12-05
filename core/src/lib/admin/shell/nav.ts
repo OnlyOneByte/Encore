@@ -1,12 +1,10 @@
 // 00-shell ADM-SH-05/06: the left nav's groups and rows, the four phone tabs, and which row and tab a URL belongs to.
 import type { Component } from 'svelte';
 import type { NavRow, Tab } from '../pulse';
-import Alert from '$lib/components/enc/icons/Alert.svelte';
 import Chart from '$lib/components/enc/icons/Chart.svelte';
 import Cloud from '$lib/components/enc/icons/Cloud.svelte';
 import Disk from '$lib/components/enc/icons/Disk.svelte';
 import Host from '$lib/components/enc/icons/Host.svelte';
-import Info from '$lib/components/enc/icons/Info.svelte';
 import Key from '$lib/components/enc/icons/Key.svelte';
 import Mic from '$lib/components/enc/icons/Mic.svelte';
 import Music from '$lib/components/enc/icons/Music.svelte';
@@ -15,7 +13,6 @@ import Queue from '$lib/components/enc/icons/Queue.svelte';
 import Screen from '$lib/components/enc/icons/Screen.svelte';
 import Server from '$lib/components/enc/icons/Server.svelte';
 import Settings from '$lib/components/enc/icons/Settings.svelte';
-import Wifi from '$lib/components/enc/icons/Wifi.svelte';
 
 export type Icon = Component<{ 'aria-hidden'?: boolean | 'true' | 'false' }>;
 export interface Row {
@@ -24,8 +21,9 @@ export interface Row {
 	icon: Icon;
 }
 
-/** In the nav's order; Tag songs (A-22) has no route in P1, so no row (DL-00-28). */
-export const GROUPS: { id: 'box' | 'songs' | 'server' | 'people' | 'access' | 'later'; rows: Row[] }[] = [
+/** In the nav's order. A screen with no page has no row: Tag songs (A-22, DL-00-28), and Network, Banned songs and
+ *  About until they are built (A-14, A-26, A-21). */
+export const GROUPS: { id: 'box' | 'songs' | 'server' | 'people' | 'access'; rows: Row[] }[] = [
 	{
 		id: 'box',
 		rows: [
@@ -38,15 +36,13 @@ export const GROUPS: { id: 'box' | 'songs' | 'server' | 'people' | 'access' | 'l
 		id: 'songs',
 		rows: [
 			{ id: 'library', href: '/admin/library', icon: Music },
-			{ id: 'metrics', href: '/admin/metrics', icon: Chart },
-			{ id: 'bannedSongs', href: '/admin/banned-songs', icon: Alert }
+			{ id: 'metrics', href: '/admin/metrics', icon: Chart }
 		]
 	},
 	{
 		id: 'server',
 		rows: [
 			{ id: 'storage', href: '/admin/storage', icon: Disk },
-			{ id: 'network', href: '/admin/network', icon: Wifi },
 			{ id: 'sources', href: '/admin/sources', icon: Cloud },
 			{ id: 'rules', href: '/admin/rules', icon: Queue },
 			{ id: 'tvExtras', href: '/admin/tv-extras', icon: Screen }
@@ -59,8 +55,7 @@ export const GROUPS: { id: 'box' | 'songs' | 'server' | 'people' | 'access' | 'l
 			{ id: 'rooms', href: '/admin/rooms', icon: Mic }
 		]
 	},
-	{ id: 'access', rows: [{ id: 'access', href: '/admin/access', icon: Key }] },
-	{ id: 'later', rows: [{ id: 'about', href: '/admin/about', icon: Info }] }
+	{ id: 'access', rows: [{ id: 'access', href: '/admin/access', icon: Key }] }
 ];
 
 export const TABS: { id: Tab; href: string; icon: Icon }[] = [

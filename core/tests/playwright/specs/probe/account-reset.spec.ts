@@ -1,5 +1,5 @@
 // The host's reset code on real phones (proposal 30 v2, PR 5): Theo saves a login and forgets the password; the
-// host reads out a one-time code from /host; a new phone uses it to set a new password and joins as Theo. The code
+// admin reads out a one-time code from his A-18; a new phone uses it to set a new password and joins as Theo. The code
 // works once. Frames at 390 and 320.
 import { test, expect } from '../../world/fixtures';
 import { SEL } from '../../world/selectors';
@@ -8,6 +8,9 @@ import { startFakeWorker } from '../../world/workers';
 import { stageClear } from './audio-probe-support';
 import type { Page } from '@playwright/test';
 import { en } from '$lib/copy/en';
+import { t } from '$lib/copy/en-admin';
+
+const a = t.admin.account;
 
 async function frames(page: Page, name: string, shot: (file: string) => string): Promise<void> {
 	// Let the sheet or dialog finish rising, so the frame is the settled screen.
@@ -34,19 +37,27 @@ test('the host gives Theo a reset code, and a new phone uses it once', async ({ 
 		expect(made.ok()).toBe(true);
 		await stageClear(world.baseURL);
 
-		// The host makes a code on /admin's Accounts.
+		// The admin makes a code on Theo's A-18.
 		const host = await world.openPhone('Maya');
 		await world.becomeHost(host);
-		await host.goto('/admin');
-		await expect(host.getByRole('button', { name: "Reset Theo's phones" })).toBeVisible();
-		await frames(host, 'admin-accounts', shot);
-		await host.getByRole('button', { name: "Reset Theo's password" }).click();
-		const dialog = host.locator('[role="alertdialog"]');
-		await expect(dialog).toContainText("Theo's reset code");
-		const code = ((await dialog.locator('.code').textContent()) ?? '').trim();
+		const list = (await (await host.request.get('/api/admin/accounts')).json()) as {
+			data: { items: { personId: string; name: string }[] };
+		};
+		const theoId = list.data.items.find((r) => r.name === 'Theo')!.personId;
+		await host.goto(`/admin/accounts/${theoId}`);
+		const resetRow = host.locator('.setr', { hasText: a.signIn.reset });
+		await expect(resetRow).toBeVisible();
+		await frames(host, 'admin-account', shot);
+		await resetRow.click();
+		await host
+			.getByRole('alertdialog', { name: a.resetConfirm.title('Theo') })
+			.getByRole('button', { name: a.resetConfirm.yes })
+			.click();
+		const dialog = host.getByRole('dialog', { name: a.code.title('Theo') });
+		const code = ((await dialog.locator('[data-region="reset-code"]').textContent()) ?? '').trim();
 		expect(code).toMatch(/^[A-Z2-9]{8}$/);
 		await frames(host, 'reset-code', shot);
-		await dialog.getByRole('button', { name: 'Done' }).click();
+		await dialog.getByRole('button', { name: a.code.done }).click();
 
 		// A new phone: G-04's Log in, then Use a reset code: the code (typed in lower case) and a new password. A wrong
 		// code first, then the real one, which keeps the phone for Theo and joins as him.

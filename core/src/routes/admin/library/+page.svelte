@@ -6,8 +6,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import { DELETE_UNDO_MS, songDisplay, type LibrarySizes, type Media } from '$lib/contract';
 	import { Input } from '$lib/components/ui/input';
 	import { formatBytes, LIBRARY_PAGE, libraryWindow } from '$lib/library-browse';
@@ -182,15 +180,8 @@
 	}
 </script>
 
-<!-- Back to /admin on the old admin only: a previewed box's shell reaches it from the Status tab and the brand link, so
-  there A-11 has no back link, as the prototype draws it. -->
-<AdminPage
-	title={c.title}
-	sub={library ? storage : undefined}
-	back={(page.data.admin as { preview?: boolean } | undefined)?.preview
-		? null
-		: { href: resolve('/admin'), label: c.back }}
->
+<!-- No back link: the shell reaches /admin from the Status tab and the brand link, as the prototype draws it. -->
+<AdminPage title={c.title} sub={library ? storage : undefined}>
 	{#if failed}
 		<div role="alert">
 			<p>{c.loadFailed}</p>

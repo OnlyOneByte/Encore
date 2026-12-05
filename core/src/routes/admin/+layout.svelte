@@ -9,7 +9,6 @@
 	import { closeAdmin, openAdmin } from '$lib/admin/channel';
 	import ConnectionBanner from '$lib/admin/parts/ConnectionBanner.svelte';
 	import AdminShell from '$lib/admin/shell/AdminShell.svelte';
-	import EncToaster from '$lib/components/enc/toast/EncToaster.svelte';
 	import { isAdminDoor } from '$lib/admin/next';
 
 	let { data, children } = $props();
@@ -19,12 +18,12 @@
 	const linkKey = browser ? takeLinkKey(location, history) : null;
 	setContext(LINK_KEY, oneShot(untrack(() => data.admin.signedIn) ? null : linkKey));
 
-	// ADM-SH-07/18: the admin channel, signed in only (a refused socket would read as "offline" on sign-in), and on a
-	// previewed box only until the switch PRs. A 4401 close goes back through sign-in (ADM-SH-13).
+	// ADM-SH-07/18: the admin channel, signed in only (a refused socket would read as "offline" on sign-in). A 4401
+	// close goes back through sign-in (ADM-SH-13).
 	// The doors open no socket and get the top bar only: A-04 always (its guest panel shows signed in too, §7), A-05
 	// signed out; signed in, A-05 is a page of the shell under More (A-05 §3).
 	const door = $derived(isAdminDoor(page.url.pathname) && !(data.admin.signedIn && page.url.pathname === '/admin/key'));
-	const live = $derived(data.admin.preview && data.admin.signedIn && !door);
+	const live = $derived(data.admin.signedIn && !door);
 	$effect(() => {
 		if (!live) return;
 		const here = () => `${page.url.pathname}${page.url.search}`;
@@ -43,15 +42,8 @@
 	});
 </script>
 
-{#if live || (data.admin.preview && door)}
-	<!-- 00-shell §2: the two shells around every signed-in admin page of a previewed box, full width; the doors get
-		 the top bar only. -->
-	<AdminShell door={door}>
-		{#if live}<ConnectionBanner />{/if}
-		{@render children()}
-	</AdminShell>
-{:else}
-	<div class="app-shell">{@render children()}</div>
-	<!-- The library's Undo and remake toasts (A-11's seed, #2893) where AdminShell, which hosts them, isn't up. -->
-	<EncToaster />
-{/if}
+<!-- 00-shell §2: the two shells around every signed-in admin page, full width; the doors get the top bar only. -->
+<AdminShell door={door}>
+	{#if live}<ConnectionBanner />{/if}
+	{@render children()}
+</AdminShell>

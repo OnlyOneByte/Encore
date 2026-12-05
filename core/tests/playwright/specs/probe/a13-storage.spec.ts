@@ -116,10 +116,10 @@ test('A-13: only an admin reaches the page or clears', async ({ world, browser }
 	expect((await guest.request.post('/api/admin/storage/clear', { data: { expectBytes: 0 } })).status()).toBe(403);
 });
 
-test.describe('on a box without the preview (PH-01: A-13 switches with ENC-ADMA-090)', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('A-13 is not there yet: the admin gets a 404', async ({ world, browser }) => {
+	test('A-13 is live: the admin gets the page', async ({ world, browser }) => {
 		const page = await admin(world, browser);
-		expect((await page.goto('/admin/storage'))?.status()).toBe(404);
+		expect((await page.goto('/admin/storage'))?.status()).toBe(200);
 	});
 });
