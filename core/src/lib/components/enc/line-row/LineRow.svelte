@@ -183,6 +183,7 @@
 		class="row"
 		role="group"
 		class:mine={mine && !songOnly}
+		data-mine={mine && !songOnly ? '' : undefined}
 		class:drag={reorder.lifted}
 		class:err={failed}
 		class:fixing={fixOn}
