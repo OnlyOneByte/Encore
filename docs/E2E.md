@@ -602,8 +602,9 @@ runs, and a loopback caller using a loopback host name (`localhost`, `127.x`, `[
 answers 404, or 403 from another address or host name. The default build doesn't contain it, and CI fails if
 `build/` holds `/api/dev/` or `handleFixture`.
 
-While a room is served, its joined phone's library reads are the prototype's (#3020, `dev/fixture-library.ts`): G-07's
-See all (`/api/room/shelves/<id>`), G-06's search and G-11's surprise answer from `tests/fixtures/party/library.json`
+While a room is served, its joined phone's library reads are the prototype's (#3020, `dev/fixture-library.ts`): G-05's
+shelves (`/api/room/shelves`, the route's own order with the room's crate leading), G-07's See all
+(`/api/room/shelves/<id>`), G-06's search and G-11's surprise answer from `tests/fixtures/party/library.json`
 (every party.js song with its state at each moment, made by the same script) and client/app.js's online hits and
 client/data.js's lists. Its room has the prototype's screens: the living room TV in sync and the kitchen tablet 0.8 s
 behind on the Up next board.

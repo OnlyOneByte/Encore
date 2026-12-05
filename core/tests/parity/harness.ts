@@ -51,7 +51,10 @@ export const PAIR_MASKS: Record<string, { proto: string[]; app: string[] }> = {
 /** Why a pair's app side can't be compared yet, or null once its new screen serves (QA-01: skipped, not failed).
  *  Only a missing route or an old screen skips: any other error response throws, so a broken new screen fails. */
 export async function appSkipReason(page: Page, url: string, screen?: string): Promise<string | null> {
-	const res = await page.goto(url);
+	// S-04's `state=loading` streams a load that never settles, so the page never fires `load`: it is read once drawn.
+	const held = new URL(url).searchParams.get('state')?.split(',').includes('loading');
+	const res = await page.goto(url, held ? { waitUntil: 'commit' } : undefined);
+	if (held) await page.locator('main').first().waitFor();
 	// A 404 is S-03's own screen, and a phone pair's on purpose when it opens something that isn't there (the
 	// prototype's `nobody` / `nope`, as C-11's Unknown); for any other pair it is a route not served yet.
 	const path = new URL(url).pathname;

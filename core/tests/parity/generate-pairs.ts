@@ -26,6 +26,8 @@ const MODE: Record<Surface, Pair['mode']> = { client: 'visual', admin: 'visual',
  *  entry here answers where the spec's App cell names a URL plus a step. */
 const STATE_ROUTES: Record<string, { path: string; state?: string; at?: string; query?: string; needsAt?: true }> = {
 	error: { path: '/', state: 'error' },
+	// S-04's shelves of tiles: Discover with its lists on the way.
+	'discover/loading': { path: '/', state: 'loading' },
 	notfound: { path: '/no-such-page' },
 	removed: { path: '/removed', state: 'removed', at: 'theo' },
 	ended: { path: '/ended', state: 'ended', at: 'finale' },

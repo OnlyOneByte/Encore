@@ -68,10 +68,12 @@ function leadShelf(src: ShelfSource): Shelf | null {
 		const m = byId.get(id);
 		return m ? [songOf(m)] : [];
 	});
-	return songs.length
-		? { id: 'featured-crate', title: crate.name, songs: songs.slice(0, SHELF_MAX), seeAll: true }
-		: null;
+	return crateShelf(crate.name, songs);
 }
+
+/** The lead crate's shelf from its name and songs; null when none of them are left. */
+export const crateShelf = (name: string, songs: Song[]): Shelf | null =>
+	songs.length ? { id: 'featured-crate', title: name, songs: songs.slice(0, SHELF_MAX), seeAll: true } : null;
 
 /** The `crates` and `your-playlists` order markers: no songs; the client fills them from their own reads. */
 const marker = (id: 'crates' | 'your-playlists'): Shelf => ({
@@ -81,25 +83,40 @@ const marker = (id: 'crates' | 'your-playlists'): Shelf => ({
 	seeAll: true
 });
 
+/** What Discover's shelves are made of, however the lists are read. */
+export interface ShelfLists {
+	lead: Shelf | null;
+	list: (id: SeeAllShelfId) => Song[];
+	hasCrates: boolean;
+	hasPlaylists: boolean;
+}
+
 /** Discover's shelves in the order it renders them (D-10, the prototype's): the lead crate, room loves, sung tonight,
  *  crates, your playlists, you sang last time. A history shelf under SHELF_MIN songs is not sent; Ready tonight only
  *  stands in when there is no other song shelf. */
-export function shelvesFor(src: ShelfSource): Shelf[] {
+export function shelvesOf(l: ShelfLists): Shelf[] {
 	const out: Shelf[] = [];
 	const add = (id: SeeAllShelfId, caption = false) => {
-		const songs = listFor(src, id);
+		const songs = l.list(id);
 		if (songs.length >= SHELF_MIN) out.push(shelf(id, songs, caption));
 	};
-	const lead = leadShelf(src);
-	if (lead) out.push(lead);
+	if (l.lead) out.push(l.lead);
 	add('room-loves', true);
 	add('sung-tonight');
-	if (src.hasCrates()) out.push(marker('crates'));
-	if (src.hasPlaylists()) out.push(marker('your-playlists'));
+	if (l.hasCrates) out.push(marker('crates'));
+	if (l.hasPlaylists) out.push(marker('your-playlists'));
 	add('you-sang-last-time');
 	if (!out.some((s) => s.songs.length > 0)) add('ready-tonight');
 	return out;
 }
+
+export const shelvesFor = (src: ShelfSource): Shelf[] =>
+	shelvesOf({
+		lead: leadShelf(src),
+		list: (id) => listFor(src, id),
+		hasCrates: src.hasCrates(),
+		hasPlaylists: src.hasPlaylists()
+	});
 
 /** One See-all page of 50. `cursor` is the offset the previous page's `next` gave; `f` is only ever `ready`. */
 export function pageFor(

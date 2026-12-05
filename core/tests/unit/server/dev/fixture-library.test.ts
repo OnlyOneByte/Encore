@@ -1,16 +1,17 @@
-// #3020: a served fixture room's song library and screens, the prototype's own.
+// #3020: a served fixture room's song library, Discover's shelves and screens, the prototype's own.
 import { expect, test } from 'bun:test';
-import type { ApiOk, SearchLibraryResult, SearchOnlineResult, ShelfPage, Song } from '$lib/contract';
+import type { ApiOk, SearchLibraryResult, SearchOnlineResult, Shelf, ShelfPage, Song } from '$lib/contract';
 import { buildFixture } from '$lib/server/dev/fixtures';
 import {
 	answerLibrary,
 	fixtureSearchLibrary,
 	fixtureShelfPage,
+	fixtureShelves,
 	fixtureSurprise
 } from '$lib/server/dev/fixture-library';
 
 const NOW = Date.parse('2026-12-05T22:00:00Z');
-const room = (at: 'arrive' | 'theo') => buildFixture({ at, states: [], overrides: {} }, NOW);
+const room = (at: 'arrive' | 'theo' | 'late') => buildFixture({ at, states: [], overrides: {} }, NOW);
 const ids = (songs: Song[]) => songs.map((s) => s.id);
 const page = (p: ShelfPage | 'bad_request') => (p === 'bad_request' ? [] : ids(p.songs));
 const read = async <T>(res: Response | null) => ((await res!.json()) as ApiOk<T>).data;
@@ -31,6 +32,38 @@ test("G-07: the room's favourites most sung first without the second Valerie; la
 		'valerie'
 	]);
 	expect(fixtureShelfPage('arrive', 'room-loves', 'x', null, [])).toBe('bad_request');
+});
+
+test("G-05: Discover's shelves are the route's order over the prototype's lists, the lead crate first", () => {
+	const theo = fixtureShelves(room('theo'), null);
+	expect(theo.map((s) => s.id)).toEqual([
+		'featured-crate',
+		'room-loves',
+		'sung-tonight',
+		'crates',
+		'your-playlists',
+		'you-sang-last-time'
+	]);
+	// The peak's crate leads: Belters, in its own order.
+	expect(theo[0]).toMatchObject({ title: 'Belters', seeAll: true });
+	expect(ids(theo[0]!.songs).slice(0, 3)).toEqual(['total-eclipse', 'survive', 'rolling-deep']);
+	expect(theo[1]).toMatchObject({ title: 'shelf.room-loves.title', caption: 'shelf.room-loves.caption' });
+	// Each history shelf is its See-all list, cut to the shelf's 20.
+	for (const s of theo.slice(1).filter((x) => x.songs.length))
+		expect(ids(s.songs)).toEqual(
+			page(fixtureShelfPage('theo', s.id as 'room-loves', null, null, room('theo').sungTonight)).slice(0, 20)
+		);
+	// The markers carry no songs: Discover reads the crates and playlists from their own doors.
+	expect(theo.filter((s) => s.id === 'crates' || s.id === 'your-playlists').every((s) => !s.songs.length)).toBe(true);
+	// Late night: Last call leads.
+	expect(fixtureShelves(room('late'), null)[0]?.title).toBe('Last call');
+});
+
+test("G-05: the door answers Discover's shelves, and refuses a phase that isn't one", async () => {
+	const at = (path: string) => answerLibrary(room('theo'), new URL(`http://127.0.0.1${path}`));
+	expect((await read<Shelf[]>(at('/api/room/shelves')))[0]?.title).toBe('Belters');
+	expect(at('/api/room/shelves?phase=peak')!.status).toBe(200);
+	expect(at('/api/room/shelves?phase=noon')!.status).toBe(400);
 });
 
 test('G-06: "queen" finds the ready songs first, the one that cannot be made apart, and online versions', () => {

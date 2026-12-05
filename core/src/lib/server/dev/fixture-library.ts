@@ -1,7 +1,7 @@
 // #3020: a served fixture room's song library, the prototype's own (tests/fixtures/party/library.json, made from
 // party.js by scripts/fixtures-from-party.mjs, and client/app.js's online hits and client/data.js's lists below).
 // Only the fixture door (fixture-route.ts, a fixture build's module alone) answers with these, for its own loopback
-// traffic while a room is served: G-07's See all, G-06's search and G-11's surprise. Every other request reads the
+// traffic while a room is served: G-05's shelves, G-07's See all, G-06's search and G-11's surprise. Every other request reads the
 // box's library as before.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,13 +14,17 @@ import {
 	type SearchLibraryResult,
 	type SearchOnlineResult,
 	type SearchSuggestions,
+	type Phase,
 	type SeeAllShelfId,
+	type Shelf,
 	type ShelfPage,
 	type Song
 } from '$lib/contract';
 import type { FixtureRoom, FixtureSnapshot } from './fixtures';
 import type { Moment } from './fixture-registry';
-import { pageOf } from '$lib/server/shelves/shelves';
+import { fixtureCrate, fixtureCrates, fixturePlaylists } from './fixture-lists';
+import { isPhase } from '$lib/server/crates/service';
+import { crateShelf, pageOf, shelvesOf } from '$lib/server/shelves/shelves';
 import { LIMIT_MAX, ONLINE_MIN, Q_MAX } from '$lib/server/songs/catalog';
 
 type SignColour = 'pink' | 'cyan' | 'orange' | 'lilac';
@@ -97,6 +101,21 @@ export function fixtureShelfPage(
 	return pageOf(id, listAt(at, id, sungTonight), cursor, f);
 }
 
+/** G-05 Discover's shelves (D-10), in the route's order and floor: the lead crate (the featured one, else `phase`'s),
+ *  then the same lists See all pages, with the crates and playlists markers the door also answers. */
+export function fixtureShelves(room: FixtureRoom, phase: Phase | null): Shelf[] {
+	const crates = fixtureCrates(room, new URLSearchParams('all=1')) ?? [];
+	const want = phase ?? room.snapshot.room.phase;
+	const lead = crates.find((c) => c.featured) ?? crates.find((c) => c.phase === want);
+	const crate = lead && fixtureCrate(room, lead.id);
+	return shelvesOf({
+		lead: crate ? crateShelf(crate.name, crate.songs) : null,
+		list: (id) => listAt(room.at, id, room.sungTonight),
+		hasCrates: (fixtureCrates(room, new URLSearchParams()) ?? []).length > 0,
+		hasPlaylists: fixturePlaylists(room, null).length > 0
+	});
+}
+
 /** G-06 with nothing typed: the prototype's chips. */
 export const fixtureSuggestions = (): SearchSuggestions => ({ part: 'suggest', recent: RECENT, tonight: TONIGHT });
 
@@ -130,10 +149,15 @@ const no = (status: number, code: ErrorCode) =>
 	json({ ok: false, code, retryable: false } satisfies ApiError, { status });
 const SHELF_PATH = /^\/api\/room\/shelves\/([a-z-]+)$/;
 
-/** The served room's answer to a library read (G-07's See all, G-06's search, G-11's surprise), with its routes'
+/** The served room's answer to a library read (G-05's shelves, G-07's See all, G-06's search, G-11's surprise), with its routes'
  *  own checks on the query; null for any other path, which goes on to the real route. */
 export function answerLibrary(room: FixtureRoom, url: URL): Response | null {
 	const q = url.searchParams;
+	if (url.pathname === '/api/room/shelves') {
+		const phase = q.get('phase');
+		if (phase !== null && !isPhase(phase)) return no(400, 'bad_request');
+		return ok(fixtureShelves(room, phase));
+	}
 	const shelf = SHELF_PATH.exec(url.pathname)?.[1];
 	if (shelf !== undefined) {
 		if (!(SEE_ALL_SHELVES as readonly string[]).includes(shelf)) return no(404, 'not_found');
