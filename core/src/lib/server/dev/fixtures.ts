@@ -63,6 +63,8 @@ export interface FixtureRoom {
 	holdLoads: boolean;
 	/** `savefail=1` (C-02 §2): the room's settings saves are refused while this room is served. */
 	saveFails?: true;
+	/** `?state=join-full` (S-11): the room's join preview says full and a join is refused (fixture-join.ts). */
+	joinFull?: true;
 	/** `?state=removed` (S-08): who took this phone out of the room, and the room's code. */
 	removed?: { name: string; code: string };
 	/** `?state=ended` and its variants (S-07): `/ended`'s load, as the night record would answer it. */
@@ -404,6 +406,7 @@ export function buildFixture(req: FixtureRequest, nowMs: number): FixtureRoom {
 	// Not a change to the room: party data is always there after the snapshot (S-04 §7), only HTTP lists wait.
 	if (req.states.some((n) => STATES[n] === 'loading')) room.holdLoads = true;
 	if (req.states.some((n) => STATES[n].startsWith('after-song'))) room.afterSong = true;
+	if (req.states.includes('join-full')) room.joinFull = true;
 	const o = req.overrides;
 	if (o.phase) s.room.phase = o.phase;
 	if (o.people) setPeople(s, Number(o.people));

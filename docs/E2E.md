@@ -97,8 +97,9 @@ The phone and admin pairs (#2810):
 - **The moment, held.** The page's first paint is the fixture, but its socket's hello is answered with the real room,
   so the pair's `?at=` moment is posted to the fixture door again and its snapshot waited for. A page that opens no
   socket keeps its first paint, and so does an admin pair.
-- **The moment's clock.** With no `?state=`, the page's clock is pinned where the prototype freezes that moment: its
-  song 102 s from the end, 120 s when it's yours.
+- **The moment's clock.** The page's clock is pinned where the prototype freezes that moment: its song 102 s from the
+  end, 120 s when it's yours. The pair's URL carries the same instant as `clock=` (epoch ms), and the fixture door
+  builds the room then, so a `?state=`'s own times (an undo window, an invite, your turn starting) read as made.
 - **Fonts.** The app's faces are injected as `block` on the app side too, so a cold page doesn't draw the fallback.
 
 The TV's pairs:
@@ -653,6 +654,10 @@ got ready), as the prototype's `#now/songs` seeds them. Their parity pairs use t
 load in a fixture build and leave the room as it is: `take-host` (C-22's Take host? over the page; with `host=alex`,
 someone else is host), `join-colour` (G-01's colour view, named Sam) and `confirm-endsong` (G-24's End song confirm,
 with `singing`).
+While a room is served, `GET /api/join/{its code}` answers that room's preview (`dev/fixture-join.ts`, G-01): its
+name, who is here and who is singing, not counting the prototype's own phone (Sam), for a loopback caller only.
+`join-full` (S-11) makes that preview say full and `POST /api/join` a `409 room_full` with the cap. The parity pairs
+open `/join…` routes with no joined phone, since AR-31 sends a joined one home.
 
 Never run a fixtures build behind a reverse proxy or with `ADDRESS_HEADER` set: there every caller can look like
 loopback, so anyone on the network could load a fixture.
