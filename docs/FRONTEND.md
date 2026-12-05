@@ -1946,8 +1946,9 @@ section (`AdminParts.gallery.svelte`; spec `tests/component/admin-parts.spec.ts`
   there's no meter; a disk that fills before the cap says so. The low banner names who hid it from the phones.
 - **What's using space:** `GET /api/admin/storage`'s parts, each tagged Back up or Can be made again, with four
   skeleton rows until it answers.
-- **Clear space:** C13's destructive row and confirm, with the server's own figures. A `409 stale` closes the
-  confirm (Confirm's rule), so the page reopens it with the fresh figures. A partial clear says some files were in use.
+- **Clear space:** C13's destructive row, plain (`plain`), and its danger confirm, with the server's own figures.
+  A `409 stale` closes the confirm (Confirm's rule), so the page reopens it with the fresh figures. A partial clear
+  says some couldn't be cleared.
 - **Preview only (PH-01):** as A-07.
 
 #### A-23 Processing metrics

@@ -39,6 +39,8 @@ test('A-13-AT-01: Clear space asks first with the server’s figures, clears, an
 	await page.goto('/admin/storage');
 	await expect(page.getByText(st.part.thumbs.label, { exact: true })).toBeVisible();
 	await expect(clearRow(page)).toContainText(st.clear.row('0.2'));
+	// The conductor's ruling: the row is plain, as the prototype's; the danger is the confirm's.
+	await expect(clearRow(page)).not.toHaveClass(/\bdanger\b/);
 	if (SHOTS) await page.screenshot({ path: join(SHOTS, 'a13-storage-p390.png'), fullPage: true });
 	await clearRow(page).click();
 	const confirm = page.getByRole('alertdialog', { name: st.clear.confirmTitle('0.2') });
@@ -89,8 +91,24 @@ test('A-13-AT-04: a 409 stale reopens the confirm with the server’s new figure
 	await expect(fresh).toContainText(st.clear.confirmBody(3));
 });
 
-// shortcut: at 320 × 640 at 130 % the four part rows stack (A-13 §3) and Clear space is about 100 px past one screen
-// of scroll; pinned here as reachable, and reported on the PR, until the layout is ruled on.
+test('A-13 §5: a clear that skips files in use says some couldn’t be cleared', async ({ world, browser }) => {
+	orphanThumb(world);
+	const page = await admin(world, browser);
+	await page.route('**/api/admin/storage/clear', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ ok: true, data: { clearedBytes: 100_000_000, skipped: 1 } })
+		})
+	);
+	await page.goto('/admin/storage');
+	await clearRow(page).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: st.clear.yes }).click();
+	await expect(page.getByText(st.partial('0.1'), { exact: true })).toBeVisible();
+});
+
+// At 320 × 640 at 130 % the four part rows stack (A-13 §3) and Clear space is about 100 px past one screen of scroll:
+// accepted by the conductor, so it is pinned as reachable.
 test('A-13-AT-06: Clear space is in view at 390 × 844, and reachable at 320 × 640 at 130 %', async ({
 	world,
 	browser

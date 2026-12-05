@@ -121,6 +121,7 @@
 				disabledReason={s.offReason ?? (info && nothing ? st.nothing : undefined)}
 				control={{
 					kind: 'destructive',
+					plain: true,
 					confirm: {
 						title: st.clear.confirmTitle(preview ? preview.gb.toFixed(1) : '0.0'),
 						body: st.clear.confirmBody(preview?.songs ?? 0),

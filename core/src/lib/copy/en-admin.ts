@@ -863,7 +863,7 @@ export const t = {
 				none: 'No cap'
 			},
 			nothing: 'Nothing to clear right now',
-			partial: (gb: string) => `Cleared ${gb} GB · some files were in use`,
+			partial: (gb: string) => `Cleared ${gb} GB · Some couldn't be cleared`,
 			failed: 'Couldn’t clear space · Try again',
 			loadFailed: 'Couldn’t load this',
 			retry: 'Try again'
