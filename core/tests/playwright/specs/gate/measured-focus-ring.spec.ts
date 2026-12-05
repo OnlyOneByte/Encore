@@ -228,9 +228,13 @@ async function measureEncRings(page: Page, vars: RingVars) {
 			const root = mount(false);
 			const twoPx = mount(true);
 			const controls = (r: Element) => [...r.querySelectorAll<HTMLElement>('button, a, input')];
-			const old = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
-				(b) => !b.closest('[data-ui]') && !b.disabled && b.getBoundingClientRect().height > 0
-			);
+			// An old <select> first: This machine's carry the old app.css outline ring, while its Buttons ring by
+			// box-shadow (which the first claim reads). The TV has none, so its old button.
+			const pick = (q: string) =>
+				[...document.querySelectorAll<HTMLElement>(q)].find(
+					(b) => !b.closest('[data-ui]') && !b.matches(':disabled') && b.getBoundingClientRect().height > 0
+				);
+			const old = pick('select') ?? pick('button');
 			return {
 				enc: controls(root).map(read),
 				twoPx: controls(twoPx).map(read),
@@ -253,8 +257,10 @@ test('CLAIM 4 a [data-ui=enc] control draws the 3px / 3px cyan ring; an old cont
 }) => {
 	const page = await world.openPhone(`Ring${Date.now() % 1_000_000}`);
 	await page.setViewportSize({ width: 390, height: 844 });
-	// An old page, so an old control is there to compare against: `/` is all new screens since the switch (#2966).
-	await page.goto('/settings');
+	// An old page, so an old control is there to compare against: `/` is all new screens since the switch (#2966), and
+	// the room scope's `/settings` went with #2821. The host, so This machine's selects are live rather than inert.
+	await world.becomeHost(page);
+	await page.goto('/settings/server');
 	await page.waitForTimeout(600);
 	const m = await measureEncRings(page, PHONE_RING);
 
@@ -262,7 +268,7 @@ test('CLAIM 4 a [data-ui=enc] control draws the 3px / 3px cyan ring; an old cont
 	expect(m.enc).toHaveLength(3);
 	expect(ringFailures(m.enc, m.want.enc), 'CLAIM 4 the new-screen ring').toEqual([]);
 	expect(ringFailures(m.twoPx, m.want.enc), 'CLAIM 4 rejects a 2px ring').toHaveLength(3);
-	expect(m.old, 'an old button to measure on the same page').not.toBeNull();
+	expect(m.old, 'an old select to measure on the same page').not.toBeNull();
 	expect(ringFailures([m.old!], m.want.old), 'an old control keeps 2px / 2px').toEqual([]);
 });
 
