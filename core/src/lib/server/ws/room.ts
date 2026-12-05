@@ -700,9 +700,19 @@ export function createRoomChannel(app: EncoreApp, tv: TvChannel) {
 			resumeNightEnd(app);
 			// A Delete history or Keep off whose night ended while the server was down drops its rows now (#2481).
 			app.nights.settlePending(app.now());
+			// The checks keep running all night (D-13); each rebuild pushes only what changed.
+			const checkNow = () => void app.checks.refresh(app).catch(() => {});
+			// D-13's `tv` check reads the room's TV, so it is rebuilt when that TV comes, goes or is renamed rather than at
+			// the next timed check: until then C-08 drew a TV on the seat as Not connected (#2821).
+			const tvOf = () => app.screens?.list().find((s) => s.isTv)?.name ?? null;
+			let checkedTv = tvOf();
 			// Phones' `tv.status` (D-21) and `room.patch { screens }` (D-41): one broadcast when either moved, none for an
 			// edge that moved nothing (a drift report inside the same tenth).
 			tv.onStatus(() => {
+				if (tvOf() !== checkedTv) {
+					checkedTv = tvOf();
+					checkNow();
+				}
 				if (!tvView) return;
 				const screens = app.screens?.screens() ?? [];
 				if (tvView.tv.status !== tv.status() || JSON.stringify(tvView.room.screens) !== JSON.stringify(screens))
@@ -717,8 +727,6 @@ export function createRoomChannel(app: EncoreApp, tv: TvChannel) {
 			setInterval(refreshMembership, MEMBERSHIP_SWEEP_MS).unref?.();
 			setInterval(dropPreviousCode, MEMBERSHIP_SWEEP_MS).unref?.();
 			setInterval(phaseTick, PHASE_TICK_MS).unref?.();
-			// The checks keep running all night (D-13); each rebuild pushes only what changed.
-			const checkNow = () => void app.checks.refresh(app).catch(() => {});
 			checkNow();
 			setInterval(checkNow, CHECKS_EVERY_MS).unref?.();
 			// D-26: the onset window moves on each minute while a song plays, broadcast only when it has moved. Asked

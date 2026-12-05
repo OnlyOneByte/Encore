@@ -21,7 +21,7 @@ export interface SettingsScope {
 	blastRadius: string;
 	/** The scope chip's mark and its one or two words, which is all a sighted guest reads (#1468). */
 	chip: { icon: ScopeMark; text: string };
-	/** The one address for this scope. `/settings` IS the room scope, so a gear tap still costs one tap. */
+	/** The one address for this scope. `/room` IS the room scope, so a gear tap still costs one tap. */
 	href: string;
 }
 
