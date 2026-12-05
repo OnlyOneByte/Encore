@@ -272,7 +272,7 @@ carries the row grammar's layout and none of its colour for exactly this reason.
   the thumb inside the rail by measuring both, so the server drew the thumb on a 0-100 scale and it jumped 10-13px
   after hydration (#1404). `src/lib/components/ui/slider/slider.svelte` sets `thumbPositioning="exact"` and draws
   contain's geometry in CSS from `--p`, the value's fraction, so the server and the client paint the same box;
-  `probe/slider-cls.spec.ts` holds a cold `/settings` load to no thumb-sourced shift.
+  `probe/slider-cls.spec.ts` holds a cold `/settings/server` load to no thumb-sourced shift.
 - **A class handed to a component is stripped at the caller.** State that a component cannot carry on a variant
   travels as a `data-*` attribute the component forwards (`src/lib/components/SongRow.svelte` does this for its
   three row states).
@@ -1340,17 +1340,16 @@ which sends a phone not in the room on to `/join` with the code dropped (01 §2.
 
 ### Settings
 
-Settings is TWO SCOPES AND TWO ROUTES — The party (this room, `/settings`) and This machine (this server and its
-worker fleet, `/settings/server`); the You scope was deleted for G-29's `/you` (ENC-YOU-090), and the party scope's
-door goes there. The in-page tablist is gone, and that is
-the point: the phone has a persistent tab bar at the bottom of every surface, so a second row of tabs inside a page
-is a navigation that is not one. The scope is now a property of the ADDRESS, of the page's heading, and of every
-card header.
+The old Settings is ONE ROUTE — This machine (this server and its worker fleet, `/settings/server`). The You scope
+was deleted for G-29's `/you` (ENC-YOU-090) and The party's for Room settings at `/room` (ENC-ROOM-090, #2821). The
+in-page tablist is gone, and that is the point: the phone has a persistent tab bar at the bottom of every surface, so
+a second row of tabs inside a page is a navigation that is not one. The scope is now a property of the ADDRESS, of
+the page's heading, and of every card header.
 
-`/settings` IS the room scope, not an index over the three. The gear in the Sing tab's topbar is the door a host
-reaches for mid-party, so it stays ONE tap; an index would spend that tap teaching a model each destination states
-in its own heading on arrival. It is also the parent `/settings/server`'s back arrow names, and the path five unit
-guards resolve by name.
+The party is Room settings (`/room`, C-01 to C-14) since the Room settings switch (ENC-ROOM-090, #2821): the old
+`/settings` room scope, `/settings/behind`, `/settings/people`, `/settings/ready` and `/settings/screens` are gone and
+404. `settings-scopes.ts`' room entry points at `/room`, so You's door and This machine's back arrow land there. The
+file itself goes with the last of the three switches (Room settings, You, the admin's).
 
 The scope list has ONE home, `src/lib/settings-scopes.ts` — `{ label, blastRadius, chip, href }` per scope, KEYED
 rather than ordered, because nothing renders the three in a row any more. Under the page heading sits the **scope
@@ -1518,9 +1517,8 @@ door from needing a second rule.
 THE GAP THIS CREATES, named rather than hidden: the dock is gated on `showChrome` (`me !== null`,
 with `me` arriving from the socket), so on a COLD load of a settings route there is a frame with no dock. PageHeader's
 back anchor covers it — a real `<a>`, so it works before any JS state lands, and it is also the keyboard-reachable
-exit — and every back target names a single real door: You → `/` (or its `?next=`), the room scope → `/`, the
-machine scope → `/settings`. `/metrics` and `/stats` name doors too: `/metrics` goes back to `/admin`, whose door it
-is, and `/stats` to `/settings`.
+exit — and every back target names a single real door: the machine scope → the room's settings (`/room`, #2821).
+`/metrics` names its door too: it goes back to `/admin`, whose door it is.
 
 **One page shell for every host page** (#1654): `/settings/*`, People, `/stats`, `/metrics`, `/metrics/<id>`,
 `/host` and `/admin` all put their column in `.app-shell`'s gutter plus `SettingsScope`'s own `--space-2xl`
@@ -2112,7 +2110,9 @@ replaces its stand-in and drops the guard for its routes, and G-05's moves Disco
 a listed path and everything under it is served to everyone, and every other path still 404s unless previewed, from
 each layout before AR-31's guard runs, so the guard can't send an unswitched moment somewhere instead. Groups 2, 3, 5
 and 6 switch together, in slices (#2007; the PH-01 ruling in EncoreUI-Assets #4). **Switched:** group 1, the join
-(`/join` and everything under it, ENC-JOIN-090).
+(`/join` and everything under it, ENC-JOIN-090), and Room settings (`'/room'`, ENC-ROOM-090, #2821): C-01 to C-14,
+C-22 to C-25 and H-03, H-04, H-08 to H-10 are live, and the old `/settings` room pages are gone (an old URL is a
+404, 01 §2.5).
 
 **History (01 §6, ENC-SHELL-002).** Screens move through `src/lib/client/shell/history.svelte.ts` and never call
 `pushState` or `goto` for an overlay themselves:
@@ -2518,7 +2518,6 @@ control, from the hub's "Night phases" row. The time rules are in `client/room/p
 - **The pulse:** at peak, the pressed Song colours picture pulses on the beat (an opacity loop on a pseudo-element,
   DS-24), the page's one loop; never with reduced motion (the phone's or the OS's), at another phase or while hidden.
 - **Locked / offline:** the shell's C-24 plate and disabled fieldset, as C-02.
-- shortcut: the old phone's `/settings/behind` stays until the switch PR (DL-BLD-58).
 
 ### C-13 Crate editor
 
@@ -2560,7 +2559,6 @@ the name rule, unit-tested.
   is: until the room's value catches up, anyone else changes it, or `HOLD_MS` runs out. A refusal rolls the row back
   with its own error, and the preview with it.
 - **Locked / offline:** the shell's C-24 plate and disabled fieldset, as C-02.
-- shortcut: the old phone's TV rows on `/settings` stay until the switch PR (DL-BLD-58).
 
 ### C-09 Add a screen
 
@@ -2610,8 +2608,7 @@ from the hub's "Screens" row. It reads D-41's `room.screens`, live by `room.patc
   opens the C-24 sheet and Fix, Reload and Let it back in are off. A cold load of `/room/screens/{id}` while locked
   opens the C-24 sheet instead of the screen's. Offline, the fieldset and the sheet's controls are off, nothing is
   queued.
-- **Add a screen** opens C-09's sheet (`openAddScreen`). The old `/settings/screens` stays until the switch PR
-  (DL-BLD-58).
+- **Add a screen** opens C-09's sheet (`openAddScreen`).
 
 ### C-12 Crates
 
@@ -2953,7 +2950,6 @@ control, from the hub's "People in the room" row. It reads D-20's people from th
 - **Back from C-11** focuses the row of the person opened, after the shell's h1.
 - **Forward** to the page of someone no longer in the room stays here (C-11 §6, QA-11).
 - **Show the join code** opens C-09's sheet over this page (`openAddScreen`); closing it is Back to People.
-- shortcut: the old `/settings/people` stays until the switch PR (DL-BLD-58).
 
 ### C-11 Person
 
@@ -4892,58 +4888,14 @@ the same line. Headless Chromium on a shared host paints both screens at only 7-
 still light a new line up to a frame apart. That is why the probe's floor for the same line is 98%, not the
 proposal's 99.5%. Judge the 99.5% on real devices.
 
-### The Screens page
+### The room's screens and people, from the room's side
 
-`/settings/screens` is a Party page: anyone joined renames a screen, picks what a copy shows, and sees **Make this the
-TV** and **Remove**, unless the room's host locked `screens` (D-02); then those actions show for the host alone. Its door, **Screens**, is on the room scope. It lists every `/tv` open in the room, the TV
-first (`docs/SERVER.md#screens`).
-
-- **Each row** (#1468, less text) starts with a speaker icon on the TV ("Plays the sound") or a muted one on a copy
-  ("Quiet"), then the name, then a chip: **TV** on the TV, or a copy's drift ("12 ms behind", "ahead", "in step",
-  `driftChip`, `$lib/screens`), none without a fresh report.
-- **A screen opened in the last minute that nobody has named** is a `Spotlight` headed "Just opened", so the host
-  can tell which one they just switched on.
-- **The actions** are **Make this the TV**, **Rename** (inline, 32 characters at most) and **Remove**. Copies only
-  get Make this the TV, and every screen but the room's TV gets Remove (`canRemove`), so a screen standing in for the
-  TV while it is off can go. While a song is on, Make this the TV is disabled with a lock icon, and its name says
-  why ("Make {name} the TV, locked while a song is on"): a screen becomes the TV mid-song only when tapped there.
-- **Remove** takes the row off at once and shows a toast, "{name} removed", with **Undo** for the library's window
-  (10 s); the server holds the removal until then (`docs/SERVER.md#screens`).
-- **The first list comes with the page** from its host-gated load, so the page paints whole (CLS 0). After that it
-  is polled every 2 s while the page is visible, not pushed, because a socket never carries the host.
-- **The status line** (`role="status"`) is in the DOM from the start, empty, so a screen reader catches its first
-  message. A refused action says what to do instead there.
-- A row's buttons wait while its action is in flight, so a double tap sends one request. A Remove that finds the
-  screen already gone counts as done. Escape cancels a rename.
-- The page ends with **Add screen** (filled when no screen is open), which opens the join address with `/tv` as a QR
-  and as text, the QR made in the page's load as the TV's is.
-- **What each copy shows**, **Everything**, **Words only** or **Up next**, is a radio group (`ScreenShowPicker`, one
-  tab stop and arrow keys, as `GuideSegments`). A pick shows at once and the copy follows within a second. The TV row
-  has none: the TV always shows the whole stage. Each label keeps one line; where the three do not fit across (a
-  Spotlight at 320), a container query stacks them, each still a 44 px tap.
-
-`p34-screens.spec.ts` covers the page, the API, the removed screen, the cookieless cap and a script minting cookies;
-`p34-words.spec.ts` covers Words only and `p34-board.spec.ts` Up next.
-
-### The People page
-
-Proposal 50, PR 4. `/settings/people` is for anyone joined, and the host. Its door, **People**, is on the room scope
-for everyone. It lists the room's members under **Here** and **Away** (`docs/SERVER.md#removing-people`).
-
-- **Each row** is the member's initial in their colour, their name, and a chip with their turns still to sing
-  ("2 songs"), when they have any.
-- **A ✕** (`Remove {name}`) is on every row the asker may remove, as the server says (`canRemove`): anyone but
-  yourself, unless the room's host locked `people` (D-02); then only the host sees them.
-- **The sheet**, a native modal `<dialog>` standing on the dock, asks **Remove {name}?** over the same row, with
-  **Cancel** and **Remove**. Esc or a tap on the dim backdrop cancels.
-- **The toast**, **{name} removed** with **Undo**, lasts the 10-second window. The row leaves the list at once; Undo
-  cancels the removal on the server and the row comes back. A late Undo says "Too late to undo". A Remove the
-  server refuses because the host locked it says "The host locked this."
-- **The first list comes with the page**, and the page then polls every 2 s while visible, as the Screens page
-  does, since the host may have no socket.
-
-`probe/people-remove.spec.ts` covers the sheet, the toast, Undo, a guest removing someone here, the room host's
-`people` lock, and the name coming free.
+The old `/settings/screens` and `/settings/people` pages went with the Room settings switch (ENC-ROOM-090, #2821):
+C-08 Screens (`/room/screens`) and C-10 People / C-11 Person (`/room/people`) are the pages now. The probes that
+drove the old pages now drive the routes, and check the screens and the room: `p34-screens.spec.ts` (the API,
+Make this the TV between songs only, a removed screen and its Undo, the cookieless cap, a script minting cookies, and
+C-08's cold load holding still), `p34-words.spec.ts` (Words only) and `p34-board.spec.ts` (Up next), both set from
+C-08's sheet, and `people-remove.spec.ts` (a removal's turns and name, Undo, the phone let go, the `people` lock).
 
 ### Words only
 
@@ -5055,26 +5007,16 @@ the `20px` term is the windowed legibility floor. `--ui-scale` is declared with 
 declaration — which would silently remove the floor. The stage-scale rule holds the
 ten-foot floor this roots.
 
-### Ready for tonight
+### Ready for tonight, from the room's side
 
-`/settings/ready` is a Party page, anyone joined. Since D-13 (ENC-API-050) it reads the room's setup checks
-(`docs/SERVER.md#setup-checks`) through `ws/legacy-adapter.ts` (`// shim: legacy-adapter`), until H-04's switch PR
-replaces it. A guest reads the same rows without the admin's technical **Details**. Its door, **Ready for tonight**,
-is the first row of the room scope.
+The old `/settings/ready` page and its legacy-adapter rows went with the Room settings switch (ENC-ROOM-090, #2821):
+the checks are H-04's rows on `/room` (C-01). `probe/ready-for-tonight.spec.ts` drives D-13's check routes and reads
+their answers: nothing running, a maker that can't download from YouTube (the admin reads the worker's own words), a
+TV whose sound is locked (the test sound's tap hint on the TV, then heard), a lyrics check that never answers, and a
+guest's copy without details.
 
-- **One screen.** One row per check the phone lists (the TV, sound, phones can join, making new songs, room for new
-  songs, a test song) and **Check again**. Each row has a dot (green; amber while it needs you; red; hollow while it
-  checks), the check's name and its one line. Only when it is not ready, its fix in the danger ink. A red row with a
-  technical cause has a **Details** disclosure, for the admin.
-- **The rows come with the page**, so it paints whole (CLS 0). Opening it runs Check again (the karaoke maker looks
-  again), and the page reads `/api/room/checks` every 400 ms until no row is checking, for at most 3 s, so it never
-  hangs.
-- **Every red row has a next move.** TV: **Show the TV link**, which then names the join address with `/tv`.
-  Sound: **Play a test sound on the TV**, then **Yes, I heard it**. Room for new songs: **Open Songs**.
 - **The test sound** is `$lib/tv/chime.ts`, which the TV imports only when it is sent one, so `/tv` loads none of
-  it. It draws its own tap hint, in the TV's words, so the page's own state and bytes are unchanged.
-- **Guest words.** "Karaoke maker", never "worker"; "lyrics service", never the provider's name, except in
-  Details.
+  it. It draws its own tap hint, in the TV's words.
 
 ### Tonight on the TV
 
@@ -5296,10 +5238,9 @@ colours, and judges the median of what Song colours adds within a pair.
 
 ### Behind the lyrics
 
-`/settings/behind`, a page of the room scope behind a door in "The TV" (proposal 31). Until C-05 replaces it, it
-offers D-44's three `tvBehind` choices, each a swatch and a label: The beat, One colour, Visualizer
-(`$lib/backdrop-choices.ts`). The old TV draws them as its old Black, the stage colour and Song colours' Glow
-(`legacyBackdrop`, `$lib/ws/legacy-tv.ts`). The colour, Darken and Shape controls went with their columns (D-44).
+D-44's three `tvBehind` choices are C-05's (`/room/tv/behind`) since the old `/settings/behind` went with #2821. The
+old TV draws them as its old Black, the stage colour and Song colours' Glow (`legacyBackdrop`,
+`$lib/ws/legacy-tv.ts`). The colour, Darken and Shape controls went with their columns (D-44).
 
 ### Reading a lyrics artifact
 

@@ -4,7 +4,7 @@
 import { test, expect } from '../../world/fixtures';
 import { startFakeWorker } from '../../world/workers';
 import { readySong, queueReady } from '../../world/actors';
-import { screenAct, screenRows } from '../../world/screens';
+import { openScreenSheet, screenAct, screenRows, showsPicker } from '../../world/screens';
 import type { Browser, Page } from '@playwright/test';
 import type { World } from '../../world/fixtures';
 
@@ -54,15 +54,14 @@ test('Up next: the host sets it, and the copy shows who sings, the next turns an
 		await queueReady(bo, 'believin');
 		await expect(phoneCopy.locator('.board li b')).toHaveText(['Theo', 'Bo'], { timeout: 10_000 });
 
-		// The host's control has three choices on each copy.
-		await host.goto('/settings/screens');
+		// The host's control (C-08's sheet, #2821) has three choices on each copy.
 		const all = await rows(host);
 		const copyRow = all.find((r) => !r.isTv && r.name === 'Screen 2')!;
 		const phoneRow = all.find((r) => !r.isTv && r.name === 'Screen 3')!;
-		const picker = host.getByRole('radiogroup', { name: `What ${copyRow.name} shows` });
-		await expect(picker.getByRole('radio')).toHaveText(['Everything', 'Words only', 'Up next']);
+		const picker = showsPicker(await openScreenSheet(host, copyRow.name));
+		await expect(picker).toHaveText(['Everything', 'Up next', 'Words only']);
 		const t0 = Date.now();
-		await picker.getByRole('radio', { name: 'Up next' }).click();
+		await picker.filter({ hasText: 'Up next' }).click();
 
 		// Within a second: the board, and none of the stage.
 		const board = copy.locator('.board');
@@ -76,7 +75,7 @@ test('Up next: the host sets it, and the copy shows who sings, the next turns an
 		await expect(board.locator('li b')).toHaveText(['Theo', 'Bo']);
 		await expect(board.locator('img.qr')).toBeVisible();
 		await expect(board.locator('.code')).toHaveText(world.code);
-		await expect(picker.getByRole('radio', { name: 'Up next' })).toHaveAttribute('aria-checked', 'true');
+		await expect(picker.filter({ hasText: 'Up next' })).toHaveAttribute('aria-checked', 'true');
 		// The TV is untouched.
 		await expect(tv.locator('.lower-third')).toBeVisible();
 		await expect(tv.locator('.board')).toHaveCount(0);
@@ -90,40 +89,12 @@ test('Up next: the host sets it, and the copy shows who sings, the next turns an
 		expect(qr.y, 'the QR is under the turns on a phone').toBeGreaterThan(list.y + list.height - 1);
 		expect(qr.x + qr.width).toBeLessThanOrEqual(390);
 		await shot(phoneCopy, 'board-390');
-		// The page's poll shows the change it did not make.
+		// C-08 shows the change it did not make (live by `room.patch`, D-41). The sheet's own sizes are room-screens'.
 		await expect(
-			host.getByRole('radiogroup', { name: `What ${phoneRow.name} shows` }).getByRole('radio', { name: 'Up next' })
+			showsPicker(await openScreenSheet(host, phoneRow.name)).filter({ hasText: 'Up next' })
 		).toHaveAttribute('aria-checked', 'true', { timeout: 5_000 });
 		await host.setViewportSize({ width: 390, height: 844 });
 		await shot(host, 'screens-board-390');
-		await host.setViewportSize({ width: 320, height: 568 });
-		await shot(host, 'screens-board-320');
-		// At 320 every choice is a 44 px tap whose label keeps one line inside the control (in a Spotlight, too narrow
-		// for three across, they stack).
-		const fit = await picker.evaluate(async (g) => {
-			// The rects include transforms: wait out the Spotlight's scale-in first, or a slow box reads 44 × 0.98 (#2208).
-			const settling = document.getAnimations().filter((a) => {
-				const t = (a.effect as KeyframeEffect | null)?.target;
-				return t && (t.contains(g) || g.contains(t)) && a.effect!.getTiming().iterations !== Infinity;
-			});
-			const settled = Promise.allSettled(settling.map((a) => a.finished)).then(() => true);
-			const capped = new Promise<false>((r) => setTimeout(() => r(false), 15_000));
-			if (!(await Promise.race([settled, capped]))) {
-				const names = settling.filter((a) => a.playState === 'running').map((a) => (a as CSSAnimation).animationName);
-				throw new Error(`the picker's animations still run after 15 s: ${names.join(', ')}`);
-			}
-			const bs = [...g.querySelectorAll('button')];
-			const box = g.getBoundingClientRect();
-			return {
-				tops: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size,
-				minH: Math.min(...bs.map((b) => b.getBoundingClientRect().height)),
-				labelLines: Math.max(...bs.map((b) => b.querySelector('span')!.getClientRects().length)),
-				inside: bs.every((b) => b.getBoundingClientRect().right <= box.right + 0.5)
-			};
-		});
-		console.log(`P34BOARD 320 picker rows: ${fit.tops}`);
-		expect({ labelLines: fit.labelLines, inside: fit.inside }).toEqual({ labelLines: 1, inside: true });
-		expect(fit.minH).toBeGreaterThanOrEqual(44);
 
 		// The TV refuses it.
 		const tvId = all.find((r) => r.isTv)!.id;

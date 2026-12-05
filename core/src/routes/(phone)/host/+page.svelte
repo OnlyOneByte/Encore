@@ -18,7 +18,8 @@
 
 	let { data }: { data: { host: boolean } } = $props();
 
-	const next = $derived(safeNextPath(page.url.searchParams.get('next'), '/settings'));
+	// The room's settings are Room settings now (#2821).
+	const next = $derived(safeNextPath(page.url.searchParams.get('next'), '/room'));
 	let key = $state('');
 	let busy = $state(false);
 	let error = $state<string | null>(null);

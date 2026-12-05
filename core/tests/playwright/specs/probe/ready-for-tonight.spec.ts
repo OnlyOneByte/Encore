@@ -1,16 +1,15 @@
-// Ready for tonight on the old page, over D-13's checks (ENC-API-050; shim: legacy-adapter until H-04 switches).
-//   * Nothing running: the TV and the karaoke maker rows are red, with what to do.
-//   * A karaoke maker that can't download from YouTube: its row turns red, the admin reads the worker's own words.
-//   * A TV whose sound is locked: the test sound shows the tap hint on the TV now, before guests; the row asks "Did
-//     you hear it?", and Yes turns it green.
-//   * A lyrics check that never answers is the admin's detail, never a red row.
-//   * A Party page: a guest opens it from the room scope; a visitor who never joined is sent to join, and refused
-//     every route.
-// Frames at 390 and 320 go to the test's output folder for the PR.
+// Ready for tonight from the room's side, over D-13's checks (ENC-API-050). The rows are H-04's on /room since #2821
+// (h04-checklist.spec holds them); here the check routes are driven and their answers read:
+//   * Nothing running: the TV and the karaoke maker are not ready.
+//   * A karaoke maker that can't download from YouTube is not ready, and the admin reads the worker's own words.
+//   * A TV whose sound is locked: the test sound shows the tap hint on the TV now, before guests; the check asks
+//     whether it was heard, and Yes makes it ready.
+//   * A lyrics check that never answers is the admin's detail on the maker, never a problem.
+//   * A guest reads the checks without admin details; a visitor who never joined is refused every route.
 import { test, expect } from '../../world/fixtures';
 import { startFakeWorker } from '../../world/workers';
 import { requireActivationForPlayback } from '../../world/autoplay';
-import type { Browser, Page, TestInfo } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 import type { World } from '../../world/fixtures';
 
 // What the real worker sends when both are missing (`hardware.youtube_gap`): what is missing, never a path.
@@ -35,118 +34,87 @@ async function lockedTv(browser: Browser, world: World): Promise<Page> {
 	return tv;
 }
 
-const row = (page: Page, id: string) => page.locator(`[data-row="${id}"]`);
-const states = (page: Page) =>
-	page.locator('[data-row]').evaluateAll((els) => els.map((el) => `${el.dataset.row}:${el.dataset.state}`));
-type Check = { id: string; state: string; details?: string };
+type Check = { id: string; state: string; line: string; details?: string };
 const checksOf = async (page: Page) =>
 	((await (await page.request.get('/api/room/checks')).json()) as { data: Check[] }).data;
+const stateOf = async (page: Page, id: string) => (await checksOf(page)).find((c) => c.id === id)?.state;
+const recheck = (page: Page) => page.request.post('/api/room/checks/make/recheck');
 
-/** The screen as a phone shows it, at the top and scrolled to the end, at 390 and 320. */
-async function frames(page: Page, testInfo: TestInfo, name: string) {
-	for (const width of [390, 320]) {
-		await page.setViewportSize({ width, height: width === 390 ? 844 : 568 });
-		await page.evaluate(() => scrollTo(0, 0));
-		await page.screenshot({ path: testInfo.outputPath(`${name}-${width}-top.png`) });
-		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-		await page.screenshot({ path: testInfo.outputPath(`${name}-${width}-end.png`) });
-	}
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.evaluate(() => scrollTo(0, 0));
-}
-
-test('the host checks the room: each red row says what to do, and fixing it turns it green', async ({
+test('the host checks the room: each problem says what to do, and fixing it makes it ready', async ({
 	browser,
 	world
-}, testInfo) => {
+}) => {
 	test.setTimeout(120_000);
 	const host = await world.openPhone('Host');
 	await world.becomeHost(host);
 
-	// The door is the first row of Settings, for the host.
-	await host.goto('/settings');
-	await host.getByRole('link', { name: 'Ready for tonight' }).click();
-	await expect(host).toHaveURL(/\/settings\/ready$/);
-
-	// Nothing running yet. The phone's six checks, never `screens`.
-	await expect.poll(() => states(host)).toContain('tv:red');
-	const ids = (await states(host)).map((s) => s.split(':')[0]);
-	expect(ids).toEqual(['tv', 'sound', 'join', 'make', 'space', 'test']);
-	expect(await states(host)).toEqual(expect.arrayContaining(['tv:red', 'sound:red', 'make:red']));
-	await expect(row(host, 'tv')).toContainText("The TV isn't showing the party yet.");
-	await expect(row(host, 'make')).toContainText("Can't make new songs right now.");
-	await host.getByRole('button', { name: 'Show the TV link' }).click();
-	await expect(row(host, 'tv')).toContainText('/tv');
-	await frames(host, testInfo, 'ready-nothing-on');
+	// Nothing running yet. The phone's checks, `screens` among them, the TV and the maker not ready.
+	await expect.poll(() => stateOf(host, 'tv')).toBe('not-ready');
+	expect(await stateOf(host, 'make')).toBe('not-ready');
+	expect((await checksOf(host)).find((c) => c.id === 'tv')!.line).toContain("The TV isn't showing the party yet.");
 
 	// A karaoke maker that can't download from YouTube, and the room's TV with its sound locked.
 	let worker = await startFakeWorker(world, { warnings: [GAP], lyricsNote: LOST, profile: { device: 'cpu' } });
 	const tv = await lockedTv(browser, world);
 	try {
-		await host.getByRole('button', { name: 'Check again' }).click();
-		await expect
-			.poll(() => states(host), { timeout: 10_000 })
-			.toEqual(expect.arrayContaining(['tv:green', 'make:red']));
-		// The worker's own words are the admin's, under Details.
-		await row(host, 'make').getByText('Details').click();
-		await expect(row(host, 'make')).toContainText('deno on PATH');
+		await recheck(host);
+		await expect.poll(() => stateOf(host, 'tv'), { timeout: 10_000 }).toBe('ready');
+		expect(await stateOf(host, 'make')).toBe('not-ready');
+		// The worker's own words are the admin's, as the check's details.
+		expect((await checksOf(host)).find((c) => c.id === 'make')!.details).toContain('deno on PATH');
 
-		// The test sound on a locked TV: the tap hint shows on the TV now, and the row asks whether it was heard.
-		await host.getByRole('button', { name: 'Play a test sound on the TV' }).click();
+		// The test sound on a locked TV: the tap hint shows on the TV now, and the check asks whether it was heard.
+		expect((await host.request.post('/api/room/checks/sound/test')).ok()).toBe(true);
 		await expect(tv.getByRole('status').filter({ hasText: 'Tap anywhere to start the music' })).toBeVisible();
-		await expect(row(host, 'sound')).toHaveAttribute('data-state', 'amber', { timeout: 5_000 });
-		await expect(row(host, 'sound')).toContainText('Did you hear the test sound on the TV?');
-		await frames(host, testInfo, 'ready-red');
-		await tv.screenshot({ path: testInfo.outputPath('ready-tv-tap-hint-1920.png') });
+		await expect.poll(() => stateOf(host, 'sound'), { timeout: 5_000 }).toBe('needs-you');
+		expect((await checksOf(host)).find((c) => c.id === 'sound')!.line).toContain(
+			'Did you hear the test sound on the TV?'
+		);
 
-		// One real tap on the TV plays the chime; whoever heard it says so, and the row turns green.
+		// One real tap on the TV plays the chime; whoever heard it says so, and the check is ready.
 		await tv.mouse.click(960, 540);
 		await expect(tv.getByText('Tap anywhere to start the music')).toHaveCount(0);
-		await host.getByRole('button', { name: 'Yes, I heard it' }).click();
-		await expect(row(host, 'sound')).toHaveAttribute('data-state', 'green', { timeout: 5_000 });
-		await expect(row(host, 'sound')).toContainText('You heard the test sound.');
+		const heard = await host.request.post('/api/room/checks/sound/heard', { data: { heard: true } });
+		expect(heard.ok()).toBe(true);
+		await expect.poll(() => stateOf(host, 'sound'), { timeout: 5_000 }).toBe('ready');
 	} finally {
 		await worker.stop();
 	}
 
-	// The karaoke maker fixed: the maker's row green too.
+	// The karaoke maker fixed: ready too.
 	worker = await startFakeWorker(world, { profile: { device: 'cpu' } });
 	try {
 		await host.waitForTimeout(5_100); // the recheck's own rate limit
-		await host.getByRole('button', { name: 'Check again' }).click();
-		await expect
-			.poll(() => states(host), { timeout: 10_000 })
-			.toEqual(expect.arrayContaining(['tv:green', 'sound:green', 'make:green']));
-		await expect(row(host, 'make').locator('.fix')).toHaveCount(0);
-		await frames(host, testInfo, 'ready-green');
+		await recheck(host);
+		await expect.poll(() => stateOf(host, 'make'), { timeout: 10_000 }).toBe('ready');
 	} finally {
 		await worker.stop();
 	}
 });
 
-test('a lyrics check that never answers is the admin’s detail on the maker, never a red row', async ({ world }) => {
+test('a lyrics check that never answers is the admin’s detail on the maker, never a problem', async ({ world }) => {
 	const host = await world.openPhone('Host');
 	await world.becomeHost(host);
 	const worker = await startFakeWorker(world, { lyricsNote: 'silent' });
 	try {
-		await host.goto('/settings/ready');
+		// The old page ran Check again on opening; here the maker is asked to look again once it is connected, as
+		// H-04's Check again does, and the 2 s answer window is left to run out (a second ask would restart it).
+		await expect.poll(() => stateOf(host, 'make'), { timeout: 10_000 }).not.toBe('not-ready');
+		await recheck(host);
 		await expect
 			.poll(async () => (await checksOf(host)).find((c) => c.id === 'make')?.details ?? '', { timeout: 10_000 })
 			.toContain("didn't answer");
-		expect((await checksOf(host)).find((c) => c.id === 'make')?.state).toBe('ready');
+		expect(await stateOf(host, 'make')).toBe('ready');
 	} finally {
 		await worker.stop();
 	}
 });
 
-test('a guest opens it from the party settings; a visitor who never joined is sent to join and refused', async ({
+test('a guest reads the checks without admin details; a visitor who never joined is refused', async ({
 	world,
 	browser
 }) => {
 	const guest = await world.openPhone('Bo');
-	await guest.goto('/settings');
-	await guest.getByRole('link', { name: /Ready for tonight/ }).click();
-	await expect(guest).toHaveURL(/\/settings\/ready$/);
 	const mine = await checksOf(guest);
 	expect(mine.length).toBe(7);
 	// A guest's copy carries no admin-only details.
@@ -154,19 +122,19 @@ test('a guest opens it from the party settings; a visitor who never joined is se
 
 	const ctx = await browser.newContext({ baseURL: world.baseURL });
 	const stranger = await ctx.newPage();
-	await stranger.goto('/settings/ready');
-	// The gate's `/?next=` lands on G-02's `/join`, which keeps it (#2947).
-	await expect(stranger).toHaveURL(/\/join\?next=%2Fsettings%2Fready$/);
+	// The old Ready page went with #2821; its checks are C-01's H-04 now, on /room.
+	await stranger.goto('/room');
+	await expect(stranger).toHaveURL(/\/join\?next=%2Froom$/);
 	expect((await stranger.request.get('/api/room/checks')).status()).toBe(401);
 	expect((await stranger.request.post('/api/room/checks/make/recheck')).status()).toBe(401);
 	expect((await stranger.request.post('/api/room/checks/sound/test')).status()).toBe(401);
 	// Joined, they land back on the page they asked for, and Back never shows the join form (G-01-AT-03).
 	await stranger.keyboard.type(world.code);
 	await stranger.keyboard.press('Enter');
-	await expect(stranger).toHaveURL(new RegExp(`/join/${world.code}\\?next=%2Fsettings%2Fready$`));
+	await expect(stranger).toHaveURL(new RegExp(`/join/${world.code}\\?next=%2Froom$`));
 	await stranger.getByRole('textbox').fill('Cy');
 	await stranger.getByRole('button', { name: "I'm in" }).click();
-	await expect(stranger).toHaveURL(/\/settings\/ready$/);
+	await expect(stranger).toHaveURL(/\/room$/);
 	await expect.poll(async () => (await checksOf(stranger)).length).toBe(7);
 	await ctx.close();
 });

@@ -2,7 +2,8 @@
 // join UI, carrying `?next=` so `safeNextPath` returns them to the tab they asked for after joining. `/join`
 // is retired, so a redirect there — and the open-redirect guard that used to live on it — must not return.
 import { test, expect, afterEach } from 'bun:test';
-import { load } from '$routes/(phone)/settings/+page.server';
+// This machine's load, the old settings page left, through the same gate; the room scope's page went with #2821.
+import { load } from '$routes/(phone)/settings/server/+page.server';
 import { RoomRepository } from '$lib/server/rooms/repository';
 import { SingerRepository } from '$lib/server/singers/repository';
 import { SettingsRepository } from '$lib/server/state/settings-repository';
@@ -32,9 +33,8 @@ afterEach(() => {
 test('an unjoined visitor to /settings is redirected to / (not /join), carrying ?next=', async () => {
 	installApp();
 	/* A SCOPE ROUTE AND ITS SEARCH STRING, because that is what the `?next=` has to survive: the gate builds the
-	   destination from `url.pathname` + `url.search`, so a guest sent to a sub-page comes back to it rather than to
-	   the room scope the bare `/settings` resolves to. */
-	const url = new URL('http://x/settings/screens?next=/');
+	   destination from `url.pathname` + `url.search`, so a guest sent to a sub-page comes back to it. */
+	const url = new URL('http://x/settings/server?next=/');
 	const request = new Request(url);
 	// No session cookie means no singer, and SvelteKit's `redirect()` THROWS rather than returning.
 	let thrown: unknown;
@@ -45,6 +45,6 @@ test('an unjoined visitor to /settings is redirected to / (not /join), carrying 
 	}
 	const redir = thrown as { status?: number; location?: string };
 	expect(redir.status).toBe(303);
-	expect(redir.location).toBe(`/?next=${encodeURIComponent('/settings/screens?next=/')}`);
+	expect(redir.location).toBe(`/?next=${encodeURIComponent('/settings/server?next=/')}`);
 	expect(redir.location).not.toContain('/join');
 });

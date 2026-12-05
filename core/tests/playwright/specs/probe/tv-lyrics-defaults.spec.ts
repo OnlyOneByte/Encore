@@ -89,8 +89,8 @@ test('#2714: a new room’s TV lyrics are the sign face with one line each side,
 			.filter((d) => d !== null);
 	});
 	expect(shown).toEqual([-1, 0, 1, 2]);
-	// The old /settings page offers the new default, so its Font reads Sign rather than blank (the #2729 review).
-	await phone.goto('/settings');
-	await expect(phone.locator('#lyrics-font')).toHaveValue('sign');
+	// C-04 (room-tv-lyrics.spec) offers the default since #2821; the room's settings read it.
+	const s = (await (await phone.request.get('/api/room/settings')).json()) as { data: { tvLyrics: { font: string } } };
+	expect(s.data.tvLyrics.font).toBe('sign');
 	await ctx.close();
 });

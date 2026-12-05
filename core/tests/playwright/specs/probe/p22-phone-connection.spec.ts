@@ -195,7 +195,7 @@ test('a cold load of /queue never says "Nothing queued yet" over a queue with so
 
 // From an old phone tab, the phone goes to G-02's `/join` in this entry's place (ENC-JOIN-090). Home is G-05's
 // Discover since its switch, on the new shell.
-for (const start of ['/settings']) {
+for (const start of ['/settings/server']) {
 	test(`a phone whose session goes mid-party on ${start} goes to the join at once, its dock gone`, async ({
 		world
 	}) => {

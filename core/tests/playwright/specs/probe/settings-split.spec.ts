@@ -1,49 +1,21 @@
 // The settings split (proposal 30 v2): the party settings are anyone's, the Server ones the host's, and a key holder's
-// own login can unlock Server so being logged in is being the host. Frames at 390 and 320 go to the test's output.
+// own login can unlock Server so being logged in is being the host.
 import { test, expect } from '../../world/fixtures';
 import { readySong, singOnce } from '../../world/actors';
 import { startFakeWorker } from '../../world/workers';
-import type { Locator, Page } from '@playwright/test';
-
 const PASSWORD = 'moon river 77';
 
-/** Both widths, with `at` scrolled into view in each (a resize moves it). */
-async function frames(page: Page, name: string, shot: (file: string) => string, at: Locator): Promise<void> {
-	for (const [width, height] of [
-		[390, 844],
-		[320, 568]
-	] as const) {
-		await page.setViewportSize({ width, height });
-		await at.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-		await page.waitForTimeout(500);
-		await page.screenshot({ path: shot(`${name}-${width}.png`) });
-	}
-	await page.setViewportSize({ width: 390, height: 844 });
-}
-
-test('a guest changes the party settings; the quality ceiling and Server stay the host’s', async ({ world }, info) => {
-	const shot = (f: string) => info.outputPath(f);
+// The party settings' page is Room settings since #2821 (C-02 to C-07 hold its rows); here their routes are driven.
+test('a guest changes the party settings; the quality ceiling and Server stay the host’s', async ({ world }) => {
 	const guest = await world.openPhone('Bo');
-	await guest.goto('/settings');
-	// A Party setting: the guest's change holds across a reload.
-	const loud = guest.getByRole('switch', { name: 'Match song loudness' });
-	const was = (await loud.getAttribute('aria-checked')) === 'true';
-	await loud.click();
-	await expect(loud).toHaveAttribute('aria-checked', String(!was));
-	await guest.reload();
-	await expect(guest.getByRole('switch', { name: 'Match song loudness' })).toHaveAttribute(
-		'aria-checked',
-		String(!was)
-	);
-	// The one Server control here is locked, in the page and on the server.
-	const quality = guest.getByLabel(/Quality/);
-	await expect(quality).toBeDisabled();
+	// A Party setting: the guest's change holds.
+	const put = (patch: object) => guest.request.put('/api/room/settings', { data: { patch } });
+	expect((await put({ whoCanSkip: 'singer' })).ok()).toBe(true);
+	const room = (await (await guest.request.get('/api/room/settings')).json()) as { data: { whoCanSkip: string } };
+	expect(room.data.whoCanSkip).toBe('singer');
 	// The quality ceiling is the model profile's (D-31), so its write is an admin route's 403 to a guest (D-46).
-	const put = await guest.request.put('/api/admin/profile', { data: { maxQualityRank: 1 } });
-	expect(put.status()).toBe(403);
-	await frames(guest, 'party-guest-quality', shot, quality);
-	// The Server door wears the lock, and Server itself is still the host's.
-	await frames(guest, 'party-guest-doors', shot, guest.locator('a.door', { hasText: 'This machine' }));
+	expect((await guest.request.put('/api/admin/profile', { data: { maxQualityRank: 1 } })).status()).toBe(403);
+	// Server itself is still the host's.
 	expect((await guest.request.put('/api/admin/network', { data: { joinOrigin: 'http://x' } })).status()).toBe(403);
 });
 
@@ -110,16 +82,15 @@ test('the old Server and Settings pages write the model profile, and the choice 
 		await worker.stop();
 	}
 
-	await host.goto('/settings');
-	const ceiling = host.locator('#quality-ceiling');
-	const rank = await ceiling.locator('option').nth(1).getAttribute('value');
-	await ceiling.selectOption(rank!);
+	// The quality ceiling's old row went with the room scope's page (#2821); it is the admin's (A-09, D-31), and the
+	// host's own profile write sets and clears it.
+	const ceiling = (maxQualityRank: number | null) =>
+		host.request.put('/api/admin/profile', { data: { maxQualityRank } });
+	expect((await ceiling(1)).ok()).toBe(true);
 	await expect
 		.poll(async () => ((await profile()) as unknown as { maxQualityRank: number | null }).maxQualityRank)
-		.toBe(Number(rank));
-	await host.reload();
-	await expect(host.locator('#quality-ceiling')).toHaveValue(rank!);
-	await ceiling.selectOption('');
+		.toBe(1);
+	expect((await ceiling(null)).ok()).toBe(true);
 	await expect
 		.poll(async () => ((await profile()) as unknown as { maxQualityRank: number | null }).maxQualityRank)
 		.toBeNull();

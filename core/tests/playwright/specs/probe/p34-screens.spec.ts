@@ -1,9 +1,9 @@
-// P34 PR 3: the host's Screens page lists every /tv open in the room, the TV first. The host names a screen, makes
-// one the TV between songs (mid-song a screen becomes the TV only when tapped on it), and removes one, which then says
-// so and can be opened again. A copy's row says how far it runs from the TV. Guests may too, unless the room's host
-// locked screens (D-02). Only cookieless screens
-// are capped, and the room's TV always gets back in and takes its seat back. `SHOT_DIR=<dir>` writes the page at 390
-// and 320 and a removed screen at 1920.
+// P34 PR 3: the room's screens, from the screens' side. The host names a screen, makes one the TV between songs
+// (mid-song a screen becomes the TV only when tapped on it), and removes one, which then says so and can be opened
+// again; a copy reports how far it runs from the TV. Guests may too, unless the room's host locked screens (D-02).
+// Only cookieless screens are capped, and the room's TV always gets back in and takes its seat back. The host's page
+// is C-08 since #2821 (room-screens.spec); here the host drives its routes, and C-08 is checked for a cold load's
+// shift. `SHOT_DIR=<dir>` writes a removed screen at 1920.
 import { randomBytes } from 'node:crypto';
 import WebSocket from 'ws';
 import { test, expect } from '../../world/fixtures';
@@ -14,6 +14,7 @@ import { screenAct, screenRows } from '../../world/screens';
 import { MAX_COOKIELESS_SCREENS } from '../../../../src/lib/server/rooms/tv-screens';
 import type { Browser, Page } from '@playwright/test';
 import type { World } from '../../world/fixtures';
+import type { Screen } from '../../../../src/lib/contract/screens';
 
 /** A /tv on its own context. `real` carries the world's seat cookie; any other gets its own from GET /tv. */
 async function openScreen(browser: Browser, world: World, real = false, w = 1920, h = 1080): Promise<Page> {
@@ -34,7 +35,6 @@ const shot = async (page: Page, name: string) => {
 	if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` });
 };
 const rows = screenRows;
-const row = (host: Page, name: string) => host.locator('section', { hasText: name }).first();
 
 test('the host sees, names, swaps and removes the screens; a guest sees them but cannot remove one', async ({
 	browser,
@@ -51,48 +51,29 @@ test('the host sees, names, swaps and removes the screens; a guest sees them but
 		const host = await world.openPhone('Host');
 		await world.becomeHost(host);
 
-		// D-02: with no room host, every Screens action is any joined guest's, on the page and on the server.
+		// D-02: with no room host, every Screens action is any joined guest's.
 		expect((await guest.request.get('/api/room/screens')).status()).toBe(200);
 		for (const action of ['remove', 'make-tv'] as const) {
 			const unknown = await screenAct(guest, action, 'x');
 			expect(unknown.status(), action).toBe(404);
 		}
-		await guest.goto('/settings/screens');
-		await expect(guest.locator('h2', { hasText: 'Screen' })).toHaveCount(3, { timeout: 10_000 });
-		await expect(guest.getByRole('button', { name: 'Remove' })).toHaveCount(2);
-		await expect(guest.getByRole('button', { name: /Make .*the TV/ })).toHaveCount(2);
-
-		await host.goto('/settings/screens');
-		await expect(host.locator('h2', { hasText: 'Screen' })).toHaveCount(3, { timeout: 10_000 });
+		// The host's page is C-08 since #2821 (room-screens.spec holds its cards, sheet and frames); here the host
+		// drives D-41 and D-28's routes, and the screens themselves are what is checked.
+		await expect.poll(async () => (await rows(host)).length, { timeout: 10_000 }).toBe(3);
 		const [first, ...copies] = await rows(host);
 		expect(first).toMatchObject({ isTv: true, name: 'Screen 1' });
 		expect(copies.map((c) => c.name)).toEqual(['Screen 2', 'Screen 3']);
-		// The TV's row carries the speaker and the TV chip (#1468).
-		await expect(row(host, 'Screen 1').getByRole('img', { name: 'Plays the sound' })).toBeVisible();
-		await expect(row(host, 'Screen 1').getByText('TV', { exact: true })).toBeVisible();
-		// The two copies just opened: each is a Spotlight until named.
-		await expect(host.locator('[data-moment="idle"]')).toHaveCount(2);
-		// Add screen opens the TV address as a QR and as text.
-		await host.getByRole('button', { name: 'Add screen' }).click();
-		const add = host.locator('[role="alertdialog"]');
-		await expect(add.getByRole('img', { name: /QR code for .+\/tv/ })).toBeVisible();
-		await expect(add.getByText(/\/tv$/)).toBeVisible();
-		await add.getByRole('button', { name: 'Done' }).click();
-		await expect(add).toHaveCount(0);
 
 		// Between songs the host can hand the seat to a copy, and back.
-		await row(host, 'Screen 2').getByRole('button', { name: 'Make this the TV' }).click();
+		expect((await screenAct(host, 'make-tv', copies[0]!.id)).ok()).toBe(true);
 		await expect.poll(async () => (await rows(host))[0]!.name).toBe('Screen 2');
 		await expect(tv.locator('.copy-chip')).toBeAttached();
 		await expect(a.locator('.copy-chip')).toHaveCount(0);
-		await row(host, 'Screen 1').getByRole('button', { name: 'Make this the TV' }).click();
+		expect((await screenAct(host, 'make-tv', first!.id)).ok()).toBe(true);
 		await expect.poll(async () => (await rows(host))[0]!.name).toBe('Screen 1');
 
 		// A name sticks to the screen through a reload.
-		await row(host, 'Screen 3').getByRole('button', { name: 'Rename' }).click();
-		await host.getByLabel('Name for Screen 3').fill('  Kitchen  ');
-		await host.getByRole('button', { name: 'Save' }).click();
-		await expect(host.locator('h2', { hasText: 'Kitchen' })).toBeVisible();
+		expect((await screenAct(host, 'rename', copies[1]!.id, { name: '  Kitchen  ' })).ok()).toBe(true);
 		await b.reload();
 		await expect.poll(async () => (await rows(host)).map((r) => r.name)).toContain('Kitchen');
 
@@ -101,39 +82,14 @@ test('the host sees, names, swaps and removes the screens; a guest sees them but
 		// At the edge: in the lobby a copy's "Make this the TV" sits mid-screen, in the QR's place.
 		for (const p of [tv, a, b]) await p.mouse.click(1918, 540);
 		await queueReady(ana, 'caroline');
-		await expect(row(host, 'Kitchen').getByText(/^(\d+ ms (behind|ahead)|in step)$/)).toBeVisible({
-			timeout: 30_000
-		});
-		await expect(row(host, 'Kitchen').getByRole('img', { name: 'Quiet' })).toBeVisible();
-		// Mid-song, Make this the TV is locked, and says why in its name.
-		await expect(
-			row(host, 'Screen 2').getByRole('button', { name: 'Make Screen 2 the TV, locked while a song is on' })
-		).toBeDisabled();
+		const kitchenSync = async () => {
+			const all = ((await (await host.request.get('/api/room/screens')).json()) as { data: Screen[] }).data;
+			return all.find((s) => s.name === 'Kitchen')?.sync;
+		};
+		await expect.poll(kitchenSync, { timeout: 30_000 }).toMatch(/^(ok|behind)$/);
 		const midSong = await screenAct(host, 'make-tv', copies[0]!.id);
 		expect(midSong.status()).toBe(409);
 		expect((await midSong.json()).detail.reason).toBe('mid-song');
-		for (const [w, h] of [
-			[390, 844],
-			[320, 568]
-		]) {
-			await host.setViewportSize({ width: w, height: h });
-			// At 100% and at 200% text (#1468).
-			for (const [size, tag] of [
-				['', ''],
-				['32px', '-200']
-			]) {
-				await host.evaluate((s) => document.documentElement.style.setProperty('font-size', s), size);
-				await host.evaluate(() => window.scrollTo(0, 0));
-				await shot(host, `screens-${w}${tag}`);
-				await host.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-				await shot(host, `screens-${w}${tag}-end`);
-			}
-			await host.evaluate(() => document.documentElement.style.setProperty('font-size', ''));
-			await host.getByRole('button', { name: 'Add screen' }).click();
-			await host.waitForTimeout(400);
-			await shot(host, `screens-${w}-add`);
-			await host.locator('[role="alertdialog"]').getByRole('button', { name: 'Done' }).click();
-		}
 
 		// The TV cannot be removed; a copy can, says so, and comes back as a new screen when opened again.
 		const tvRemove = await screenAct(host, 'remove', first!.id);
@@ -142,15 +98,16 @@ test('the host sees, names, swaps and removes the screens; a guest sees them but
 		const status = b.locator('p.vh[role="status"]');
 		await b.reload();
 		await expect(status).toHaveText(/\S/, { timeout: 15_000 });
-		// Remove offers Undo for the window, and Undo keeps the screen open (#1468).
-		await row(host, 'Kitchen').getByRole('button', { name: 'Remove' }).click();
-		await expect(host.getByText('Kitchen removed')).toBeVisible();
+		// Remove's Undo (the toast's restore) inside the window keeps the screen open (#1468).
+		const kitchen = copies[1]!.id;
+		const removed = await screenAct(host, 'remove', kitchen);
+		expect(removed.ok()).toBe(true);
 		await expect.poll(async () => (await rows(host)).map((r) => r.name)).not.toContain('Kitchen');
-		await host.getByRole('button', { name: 'Undo' }).click();
+		expect((await screenAct(host, 'restore', kitchen)).ok()).toBe(true);
 		await expect.poll(async () => (await rows(host)).map((r) => r.name)).toContain('Kitchen');
 		await expect(b.locator('.shut-line')).toHaveCount(0);
 		// Removed for good once the window passes.
-		await row(host, 'Kitchen').getByRole('button', { name: 'Remove' }).click();
+		expect((await screenAct(host, 'remove', kitchen)).ok()).toBe(true);
 		await expect(b.locator('.shut-line')).toHaveText('This screen was removed', { timeout: 20_000 });
 		await expect(status).toHaveText('This screen was removed');
 		await expect.poll(async () => (await rows(host)).map((r) => r.name)).not.toContain('Kitchen');
@@ -361,8 +318,10 @@ async function coldLoad(browser: Browser, world: World, host: Page, cpu: number)
 		const box = (r: DOMRectReadOnly) =>
 			`${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`;
 		new PerformanceObserver((l) => {
+			// The page's own column only: the (client) shell's Now bar settles on its own and is not this page's claim.
+			const inPage = (n: Node | null) => n instanceof Element && !!n.closest('[data-region="room-page"]');
 			for (const e of l.getEntries() as Shift[])
-				if (!e.hadRecentInput) {
+				if (!e.hadRecentInput && e.sources.some((s) => inPage(s.node))) {
 					w.__cls += e.value;
 					// What moved, so a failure names it rather than a bare score.
 					for (const s of e.sources)
@@ -372,15 +331,16 @@ async function coldLoad(browser: Browser, world: World, host: Page, cpu: number)
 				}
 		}).observe({ type: 'layout-shift', buffered: true });
 		new MutationObserver((_, mo) => {
-			if (document.querySelector('main section h2, main [data-moment] h2')) {
+			if (document.querySelector('[data-region="screen-list"] a')) {
 				w.__firstRow = performance.now();
 				mo.disconnect();
 			}
 		}).observe(document, { subtree: true, childList: true });
 	});
 	if (cpu > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: cpu });
-	await page.goto('/settings/screens');
-	await expect(page.locator('main h2').first()).toBeVisible();
+	// C-08 (#2821): the host's Screens page is /room/screens.
+	await page.goto('/room/screens');
+	await expect(page.locator('[data-region="screen-list"] a').first()).toBeVisible();
 	await page.waitForTimeout(2_500);
 	const m = await page.evaluate(() => {
 		const w = window as unknown as { __cls: number; __firstRow: number | null; __shifts: string[] };
@@ -446,16 +406,14 @@ test("a script's claim names the room's TV until the host locks screens; then it
 	const locked = await screenAct(guest, 'remove', grabbed.id);
 	expect(locked.status()).toBe(403);
 	expect(await locked.json()).toMatchObject({ ok: false, code: 'locked' });
-	// The host removes it from the Screens page: the script is told it was removed (its socket stays open, D-47), and
-	// the room's TV plays on.
-	await host.goto('/settings/screens');
+	// The host removes it: the script is told it was removed (its socket stays open, D-47), and the room's TV plays on.
 	const scriptTold = new Promise<string | undefined>((r) =>
 		script.ws.on('message', (raw) => {
 			const f = JSON.parse(String(raw)) as { t?: string; room?: { screen?: { status?: string } } };
 			if (f.t === 'snapshot' && f.room?.screen?.status === 'removed') r(f.room.screen.status);
 		})
 	);
-	await host.locator('section', { hasText: grabbed.name }).first().getByRole('button', { name: 'Remove' }).click();
+	expect((await screenAct(host, 'remove', grabbed.id)).ok()).toBe(true);
 	expect(await scriptTold).toBe('removed');
 	await expect.poll(async () => (await tvRow(host))?.id).toBe(roomTv);
 	await expect(tv.locator('.copy-chip')).toHaveCount(0);

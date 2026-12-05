@@ -5,8 +5,9 @@
 import { test, expect } from '../../world/fixtures';
 import type { Page } from '@playwright/test';
 
-// The new screens (Discover, Playlists, Search, You) and the old ones still live until their switch.
-const PAGES = ['/', '/playlists', '/search', '/you', '/queue', '/settings', '/host'];
+// The new screens (Discover, Playlists, Search, You) and the old ones still live until their switch. The room
+// scope's /settings went with #2821; This machine is the old settings shell sampled now.
+const PAGES = ['/', '/playlists', '/search', '/you', '/queue', '/settings/server', '/host'];
 /** The page's top: the old shell's header, or the new shell's first row. */
 const TOP = 'header, [data-ui="enc"] main';
 const SIZES = [
@@ -55,13 +56,12 @@ test('#1607 · a mouse or trackpad cannot pull any phone page above its header, 
 			expect(root, `${at}: the root is the page's colour`).toBe(body);
 			expect(root).not.toBe('rgba(0, 0, 0, 0)');
 		}
-		// The root still scrolls DOWN: only the bounce past its edge is gone.
-		await phone.goto('/settings');
-		await phone.locator(TOP).first().waitFor();
+		// The root still scrolls DOWN: only the bounce past its edge is gone. On the Room's page, which is taller than
+		// every size here (This machine, the old settings page left, fits 1280 x 800).
+		await phone.goto('/room');
+		await phone.locator('[data-region="room-page"]').first().waitFor();
 		await phone.mouse.wheel(0, 600);
-		await expect
-			.poll(() => phone.evaluate(() => scrollY), `/settings at ${size.width} still scrolls`)
-			.toBeGreaterThan(0);
+		await expect.poll(() => phone.evaluate(() => scrollY), `/room at ${size.width} still scrolls`).toBeGreaterThan(0);
 	}
 });
 

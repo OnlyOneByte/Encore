@@ -238,7 +238,7 @@ test('a song on and nothing queued: "Nobody\'s up next" offers the other songs, 
 	}
 });
 
-test("the host's switch takes the songs off the wire and the lobby, and puts them back", async ({ world, browser }) => {
+test("the host's switch takes the songs off the wire and the lobby, and puts them back", async ({ world }) => {
 	test.setTimeout(180_000);
 	await seed(world);
 	const tv = await world.openTv();
@@ -246,31 +246,11 @@ test("the host's switch takes the songs off the wire and the lobby, and puts the
 	await world.becomeHost(host);
 	await expect.poll(() => titles(tv), { timeout: 15_000 }).toHaveLength(3);
 
-	for (const [w, h] of [
-		[390, 844],
-		[320, 568]
-	] as const) {
-		const ctx = await browser.newContext({ viewport: { width: w, height: h }, baseURL: world.baseURL });
-		await ctx.addCookies(await host.context().cookies());
-		const page = await ctx.newPage();
-		await page.goto('/settings');
-		const toggle = page.getByRole('switch', { name: "Suggest songs when nobody's queued" });
-		await toggle.scrollIntoViewIfNeeded();
-		await expect(toggle).toBeChecked();
-		// The whole row is the target, as for the chorus switch beside it.
-		const row = page.locator('label', { has: toggle });
-		expect((await row.boundingBox())!.height, `the switch row is a 44 px target at ${w}`).toBeGreaterThanOrEqual(44);
-		if (shots) {
-			mkdirSync(shots, { recursive: true });
-			await page.screenshot({ path: join(shots, `phone-settings-${w}.png`) });
-		}
-		await ctx.close();
-	}
-
-	await host.goto('/settings');
-	const toggle = host.getByRole('switch', { name: "Suggest songs when nobody's queued" });
-	await toggle.click();
-	await expect(toggle).not.toBeChecked();
+	// The switch's page went with #2821; Room settings has no Up for grabs row (D-43), so it is set by the room's route,
+	// which still takes the old TV's columns (shim: legacy-adapter, until the TV's switch).
+	const grabs = async (on: boolean) =>
+		expect((await host.request.put('/api/room/settings', { data: { patch: { upForGrabs: on } } })).ok()).toBe(true);
+	await grabs(false);
 	// Off: the field is gone from the sync, and the lobby has no row at all.
 	await expect(tv.locator(GRABS)).toHaveCount(0, { timeout: 10_000 });
 	expect(await helloSync(tv)).not.toHaveProperty('upForGrabs');
@@ -279,9 +259,7 @@ test("the host's switch takes the songs off the wire and the lobby, and puts the
 	await host.goto('/queue');
 	await expect(host.getByRole('link', { name: 'Find a song' })).toBeVisible();
 	await expect(host.locator(PHONE_GRABS)).toHaveCount(0);
-	await host.goto('/settings');
 
-	await toggle.click();
-	await expect(toggle).toBeChecked();
+	await grabs(true);
 	await expect.poll(() => titles(tv), { timeout: 10_000 }).toEqual(['Song 1', 'Song 2', 'Song 3']);
 });

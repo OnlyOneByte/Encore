@@ -34,14 +34,6 @@ export function settingsSinger({ cookies, url }: Pick<RequestEvent, 'cookies' | 
 	return publicSinger(singer);
 }
 
-/** The Party pages (proposal 30 v2): the host opens them without joining, anyone joined changes them too, anyone
- *  else goes to join. Answers whether this is the host, for the few Server controls a Party page carries. */
-export function partyGate(event: Pick<RequestEvent, 'cookies' | 'url'>): { host: boolean } {
-	if (isHost(event.cookies)) return { host: true };
-	settingsSinger(event);
-	return { host: false };
-}
-
 /** The Server scope: the host opens it without joining, a joined guest reads it locked, anyone else goes to join.
  *  Null means unlocked. */
 export function settingsLock(event: Pick<RequestEvent, 'cookies' | 'url' | 'request'>): { hostLink: string } | null {

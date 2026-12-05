@@ -1,8 +1,8 @@
 // ENC-SHELL-001 (01 §3; AR-08, AR-09, DS-13; DL-BLD-58): the (client) and (moment) route groups on a real build.
 //   * Previewed (ENCORE_PREVIEW_UI=1): a (client) page → /turn → back never reconnects the socket, both roots are
 //     data-ui="enc", and a sheet's module loads only when its shallow route opens.
-//   * Not previewed, as every box runs today: Join is live (ENC-JOIN-090); everything else in both groups answers 404,
-//     and the old screens are untouched.
+//   * Not previewed, as every box runs today: groups 1–6 are live (ENC-JOIN-090, #2007), and so is Room settings
+//     (`/room`, #2821), whose old pages are 404.
 // shortcut: Discover moves to `/` with G-05. No (client) screen
 // links into /turn yet outside a turn of yours, so the test puts a plain link on the page (the router takes any).
 import { test, expect } from '../../world/fixtures';
@@ -134,17 +134,15 @@ test.describe('previewed', () => {
 	});
 });
 
-test('DL-BLD-58, ENC-JOIN-090, #2007: without ENCORE_PREVIEW_UI groups 1–6 are live; Room settings answers 404 and the old phone is unchanged', async ({
+test('DL-BLD-58, ENC-JOIN-090, #2007: without ENCORE_PREVIEW_UI groups 1–6 are live and the old phone is unchanged', async ({
 	world,
 	browser
 }) => {
 	// The join every phone here came in by is the new one, unpreviewed.
 	const page = await world.openPhone('Cy');
 	// /discover, /browse and /crates too: a streamed page load must not race the layout's gate into a 200 (the #2475
-	// review). The unswitched moments 404 before AR-31's guard can send them anywhere.
-	// Room settings switches on its own (#2821); /discover moves to / with group 3.
-	const unswitched = ['/discover', '/room'];
-	for (const path of unswitched) expect((await page.request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
+	// review). /discover moved to / with group 3; Room settings has its own test below (#2821).
+	expect((await page.request.get('/discover', { maxRedirects: 0 })).status()).toBe(404);
 	// Groups 4–6 (#2007): the moments answer, or AR-31's guard sends this phone on by the room's state; never a 404.
 	for (const path of ['/turn', '/playlists', '/you', '/ended', '/removed'])
 		expect((await page.request.get(path, { maxRedirects: 0 })).status(), path).not.toBe(404);
@@ -179,4 +177,23 @@ test('DL-BLD-58, ENC-JOIN-090, #2007: without ENCORE_PREVIEW_UI groups 1–6 are
 	await guest.goto(`/?room=${world.code}`);
 	await expect(guest).toHaveURL(/\/join$/);
 	await ctx.close();
+});
+
+// ENC-ROOM-090 (#2821): Room settings has switched. Its pages are served to everyone, previewed or not, and the old
+// /settings room pages are gone with no redirect (01 §2.5): an ordinary 404. This machine is untouched.
+test('#2821: unpreviewed, /room and its pages are live and the old /settings room pages answer 404', async ({
+	world
+}) => {
+	const page = await world.openPhone('Cy');
+	for (const path of ['/room', '/room/turns', '/room/screens', '/room/people', '/room/host']) {
+		const res = await page.request.get(path, { maxRedirects: 0 });
+		expect(res.status(), path).toBe(200);
+	}
+	await page.goto('/room');
+	await expect(page.locator('[data-screen="C-01"]')).toBeVisible();
+	for (const path of ['/settings', '/settings/behind', '/settings/people', '/settings/ready', '/settings/screens']) {
+		const res = await page.request.get(path, { maxRedirects: 0 });
+		expect(res.status(), path).toBe(404);
+	}
+	expect((await page.request.get('/settings/server', { maxRedirects: 0 })).status()).toBe(200);
 });

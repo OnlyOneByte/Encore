@@ -1,5 +1,5 @@
 // D-28 and D-41's Room > Screens routes, for the probes that list screens or act on one as a page's session.
-import type { APIResponse, Page } from '@playwright/test';
+import type { APIResponse, Locator, Page } from '@playwright/test';
 import type { Screen } from '../../../src/lib/contract/screens';
 
 /** One D-41 row, with what the probes read off the old Screens page: `name` is the given name or "Screen N" by join
@@ -30,6 +30,22 @@ export async function screenRows(page: Page, { all = false } = {}): Promise<Prob
 		}))
 		.filter((s) => all || s.status === 'ok');
 }
+
+/** C-08's sheet for the screen named `name`, opened from its card on /room/screens (the host's control since #2821). */
+export async function openScreenSheet(page: Page, name: string): Promise<Locator> {
+	await page.goto('/room/screens');
+	await page
+		.locator('[data-region="screen-list"]')
+		.getByRole('link', { name: new RegExp(`^${name}`) })
+		.click();
+	const sheet = page.locator('[data-region="screen-sheet"]');
+	await sheet.waitFor();
+	return sheet;
+}
+
+/** C-08's What it shows on that sheet, in the order C-08 draws them: Everything, Up next, Words only. */
+export const showsPicker = (sheet: Locator): Locator =>
+	sheet.getByRole('group', { name: 'What it shows' }).getByRole('radio');
 
 export type ScreenAction = 'rename' | 'show' | 'remove' | 'restore' | 'resync' | 'make-tv' | 'reload';
 
