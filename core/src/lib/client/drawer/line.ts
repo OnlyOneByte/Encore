@@ -1,6 +1,6 @@
 // G-20 The line's pure parts (H-06 §4 canFor, G-20 §4, §5), unit-tested (QA-15): who may do what to a row, which turns
 // each view lists, a Mine row's sub-line, whether Let others go first has anyone to let by (G-21), and the optimistic
-// reorder of the whole line for a move.
+// reorder of the whole line for a move, and where the drawer scrolls to show your row.
 import type { Turn } from '$lib/contract';
 import type { Capability, TurnId } from '$lib/party/types';
 import { t } from '$lib/copy';
@@ -89,4 +89,12 @@ export function movedLine(order: readonly TurnId[], waiting: readonly TurnId[], 
 	const set = new Set(waiting);
 	let i = 0;
 	return order.map((o) => (set.has(o) ? next[i++]! : o));
+}
+
+/** The drawer opened at the line puts your row in view (the prototype's `scrollPart`, DRAWER-V2): where to scroll
+ *  its body to, or null when the row already shows with a row's height to spare. `top` is the row's offset in the
+ *  body's content; the target puts it mid-sheet. */
+export function yourRowScroll(top: number, rowHeight: number, scrollTop: number, viewHeight: number): number | null {
+	if (top + rowHeight <= scrollTop + viewHeight - rowHeight) return null;
+	return Math.max(0, top - viewHeight / 2);
 }

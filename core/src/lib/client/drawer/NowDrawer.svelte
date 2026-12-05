@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import { SNAPS, snapFor } from './snaps';
+	import { yourRowScroll } from './line';
 	import BottomSheet from '$lib/components/enc/sheet/BottomSheet.svelte';
 	import type { PullUp } from '$lib/components/enc/sheet/useSheetDrag.svelte';
 	import { t } from '$lib/copy';
@@ -24,6 +25,7 @@
 	let snap = $state(0);
 	let heading = $state<HTMLElement | null>(null);
 	let linePart = $state<HTMLElement | null>(null);
+	let body = $state<HTMLElement | null>(null);
 	const pulling = $derived(!open && (pull?.active ?? false));
 
 	$effect.pre(() => {
@@ -37,7 +39,43 @@
 		// G-18 §6: opened at the line, focus lands on the line's own heading (`#ds-line`), else the drawer's.
 		const lineHeading = linePart?.querySelector<HTMLElement>('h2, h3');
 		(lineHeading ?? heading)?.focus({ preventScroll: true });
-		linePart?.scrollIntoView({ block: 'start' });
+		finding = true;
+	}
+
+	/** Opened at the line: your song is put in view once its row is there. The sheet is still rising and the line
+	 *  still filling in on open, so this waits on their sizes; it stops at your row, or as soon as you scroll. */
+	let finding = $state(false);
+	$effect(() => {
+		if (!finding || !open || !body || !linePart) return;
+		const box = body;
+		const look = () => {
+			if (showYourRow(box)) finding = false;
+		};
+		const sizes = new ResizeObserver(look);
+		sizes.observe(box);
+		sizes.observe(linePart);
+		const yours = () => (finding = false);
+		const input = ['pointerdown', 'wheel', 'keydown'] as const;
+		for (const k of input) box.addEventListener(k, yours, { once: true });
+		return () => {
+			sizes.disconnect();
+			for (const k of input) box.removeEventListener(k, yours);
+		};
+	});
+	$effect.pre(() => {
+		if (!open) finding = false;
+	});
+
+	/** The prototype's `scrollPart` (DRAWER-V2): your row in view, scrolling only if it isn't, and then to mid-sheet.
+	 *  False until your row is in the line and the body could scroll it there. */
+	function showYourRow(box: HTMLElement): boolean {
+		const row = box.querySelector<HTMLElement>('[data-part="line"] [data-mine]');
+		if (!row) return false;
+		const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+		const to = yourRowScroll(top, row.offsetHeight, box.scrollTop, box.clientHeight);
+		if (to === null) return true;
+		box.scrollTop = to;
+		return box.scrollTop >= to - 1;
 	}
 	function close(): void {
 		open = false;
@@ -60,7 +98,7 @@
 	data-drawer={at}
 >
 	<h2 class="vh" tabindex="-1" bind:this={heading}>{t.drawer.nowPlayingVh}</h2>
-	<div class="body">
+	<div class="body" bind:this={body}>
 		{@render card()}
 		<div bind:this={linePart} data-part="line">{@render line()}</div>
 		{#if room}{@render room()}{/if}
