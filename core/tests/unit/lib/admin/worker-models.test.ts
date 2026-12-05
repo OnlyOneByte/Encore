@@ -28,13 +28,20 @@ test("the Whisper reader's five steps read Faster, Faster, Balanced, Better, Bet
 	expect([0, 1, 2].map((i) => stepWord(i, 3, words))).toEqual(['Faster', 'Balanced', 'Better']);
 });
 
-test("a fixture worker's settings: Stage GPU has the prototype's two overrides, Kitchen laptop none", () => {
+test("a fixture worker's settings: Stage GPU has the prototype's two overrides, the others none", () => {
 	const ws = adminFixture([], Date.parse('2026-12-02T22:05:00.000Z')).workers;
 	const gpuSettings = workerSettingsFixture(ws.find((w) => w.id === 'stage-gpu')!);
 	expect(gpuSettings.effective.stems.model).toBe('htdemucs_ft');
 	expect(gpuSettings.effective.align.asrModel).toBe('medium');
 	expect(overrideCount(gpuSettings.overrides)).toBe(2);
 	expect(workerSettingsFixture(ws.find((w) => w.id === 'kitchen-laptop')!).overrides).toEqual({});
+	// Old mini differs by its jobs turned off, not by a model (admin-data.js `over`).
+	expect(workerSettingsFixture(ws.find((w) => w.id === 'old-mini')!).overrides).toEqual({});
+	// ?state=missing: Kitchen laptop's one override is the stem model it doesn't have.
+	const lap = adminFixture(['missing'], Date.parse('2026-12-02T22:05:00.000Z')).workers.find(
+		(w) => w.id === 'kitchen-laptop'
+	)!;
+	expect(workerSettingsFixture(lap).overrides).toEqual({ stems: { model: 'bs-roformer-1297' } });
 });
 
 const info = (id: string, downloaded = true) => ({ id, label: id, downloaded, rank: 0 });

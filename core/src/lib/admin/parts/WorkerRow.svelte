@@ -29,11 +29,12 @@
 	const baseJob = (kind: string): JobType =>
 		kind.startsWith('align') ? 'align' : kind === 'fetch' ? 'fetch' : 'stems';
 
-	const status = $derived.by((): { kind: StatusKind; text: string; spinner?: boolean } => {
-		if (modelMissing) return { kind: 'no', text: w.status.missing };
-		if (worker.status === 'problem') return { kind: 'no', text: w.status.problem(worker.problem ?? '') };
+	// A-07 § Status words: Working is `ok`, a problem `warn`.
+	const status = $derived.by((): { kind: StatusKind; text: string } => {
+		if (modelMissing) return { kind: 'warn', text: w.status.missing };
+		if (worker.status === 'problem') return { kind: 'warn', text: w.status.problem(worker.problem ?? '') };
 		if (worker.status === 'offline') return { kind: 'off', text: w.status.offline(agoText(worker.lastSeen, now)) };
-		if (worker.status === 'working') return { kind: 'info', text: w.status.working, spinner: true };
+		if (worker.status === 'working') return { kind: 'ok', text: w.status.working };
 		return { kind: 'ok', text: w.status.idle };
 	});
 	const machine = $derived(

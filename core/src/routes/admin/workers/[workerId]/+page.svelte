@@ -36,7 +36,11 @@
 	import StatusChip, { type StatusKind } from '$lib/admin/parts/StatusChip.svelte';
 	import TestSheet from '$lib/admin/parts/TestSheet.svelte';
 	import Tag from '$lib/components/enc/tag/Tag.svelte';
-	import Alert from '$lib/components/enc/icons/Alert.svelte';
+	import Clock from '$lib/components/enc/icons/Clock.svelte';
+	import Check from '$lib/components/enc/icons/Check.svelte';
+	import Down from '$lib/components/enc/icons/Down.svelte';
+	import Guide from '$lib/components/enc/icons/Guide.svelte';
+	import Music from '$lib/components/enc/icons/Music.svelte';
 	import SettingsGroup from '$lib/components/enc/settings/SettingsGroup.svelte';
 	import SettingsRow from '$lib/components/enc/settings/SettingsRow.svelte';
 	import Confirm from '$lib/components/enc/sheet/Confirm.svelte';
@@ -55,6 +59,7 @@
 	const w = t.admin.worker;
 	const j = t.admin.jobs;
 	const JOBS: readonly JobType[] = ['fetch', 'stems', 'align'];
+	const JOB_ICON = { fetch: Down, stems: Guide, align: Music } as const;
 	const UNDO_MS = 10_000;
 
 	const id = $derived(page.params.workerId ?? '');
@@ -111,25 +116,17 @@
 		void import('$lib/admin/fixtures').then(({ workerSettingsFixture }) => (settings = workerSettingsFixture(w0)));
 	});
 
-	const status = $derived.by((): { kind: StatusKind; text: string; spinner?: boolean } | null => {
+	// A-07's status words (§ Status words): Working is `ok`, a problem `warn`.
+	const status = $derived.by((): { kind: StatusKind; text: string } | null => {
 		if (!worker) return null;
 		const ws = t.admin.workers.status;
-		if (worker.status === 'problem') return { kind: 'no', text: ws.missing };
+		if (worker.status === 'problem') return { kind: 'warn', text: ws.missing };
 		if (worker.status === 'offline') return { kind: 'off', text: ws.offline(agoText(worker.lastSeen, now)) };
-		if (worker.status === 'working') return { kind: 'info', text: ws.working, spinner: true };
+		if (worker.status === 'working') return { kind: 'ok', text: ws.working };
 		return { kind: 'ok', text: ws.idle };
 	});
-	const machine = $derived(
-		worker
-			? t.admin.workers.machine(
-					worker.machine.host,
-					worker.machine.cpus,
-					worker.machine.memGb,
-					worker.device.gpu,
-					worker.device.gpuMemGb
-				)
-			: ''
-	);
+	// §3 sub = the machine string; cores, memory and the GPU are the Device row's and Machine's.
+	const machine = $derived(worker?.machine.host ?? '');
 	const changed = $derived(settings ? overrideCount(settings.overrides) : 0);
 	const off = $derived(s.offReason);
 
@@ -315,13 +312,13 @@
 {:else if worker}
 	<AdminPage title={name} sub={machine} back={{ href: resolve('/admin/workers'), label: w.back }}>
 		{#snippet headExtra()}
-			<Tag label={worker.id} />
+			<span class="mono"><Tag label={worker.id} /></span>
 			{#if status}<StatusChip {...status} />{/if}
 		{/snippet}
 
 		{#if offline}
 			<div class="banner" role="status">
-				<Alert aria-hidden="true" />
+				<Clock aria-hidden="true" />
 				<div>
 					<b>{w.offline.title(clockOf(worker.lastSeen), agoText(worker.lastSeen, now))}</b>
 					<p>{w.offline.line}</p>
@@ -334,7 +331,8 @@
 				bind:ref={testButton}
 				href={offline ? undefined : `${here}?test`}
 				disabled={offline || Boolean(off)}
-				disabledReason={offline ? w.testOffline : off}>{w.test}</Button
+				disabledReason={offline ? undefined : off}
+				aria-describedby={offline ? 'w-test-note' : undefined}><Check aria-hidden="true" />{w.test}</Button
 			>
 			<Button
 				variant="quiet"
@@ -353,6 +351,8 @@
 				>
 			{/if}
 		</div>
+		<!-- §3: the offline note sits under the button row, not beside Test. -->
+		{#if offline}<p class="note" id="w-test-note">{w.testOffline}</p>{/if}
 
 		<div class="cols">
 			<div class="cards">
@@ -362,6 +362,7 @@
 							{@const on = settings.does[job]}
 							{@const last = lastOnlineFor(s.workerList, id, job)}
 							<SettingsRow
+								icon={JOB_ICON[job]}
 								label={j.let[job]}
 								helper={on ? j.on : j.off}
 								disabledReason={off}
@@ -620,6 +621,15 @@
 {/if}
 
 <style>
+	/* §3: the id is a mono tag. */
+	.mono :global(.tag) {
+		font-family: var(--enc-font-family-mono);
+	}
+	.note {
+		margin: 0;
+		color: var(--enc-color-text-secondary);
+		font-size: var(--enc-font-size-phone-small);
+	}
 	.banner {
 		display: flex;
 		gap: var(--enc-space-sm);

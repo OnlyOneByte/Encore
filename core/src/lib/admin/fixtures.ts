@@ -247,12 +247,17 @@ export function accountsFixture(nowMs: number, at: string | null): AccountDetail
 	];
 }
 
-/** A-08's `GET …/workers/{id}/settings` for a fixture worker, which the real core never saw: a worker with overrides
- *  (`differs`) has the prototype's Stage GPU two, Demucs fine-tuned and Whisper medium. */
+/** A-08's `GET …/workers/{id}/settings` for a fixture worker, which the real core never saw: Stage GPU has the
+ *  prototype's two model overrides, Demucs fine-tuned and Whisper medium. Old mini's two differences are its jobs
+ *  turned off, so it has none to reset (admin-data.js `over`). At `?state=missing` Kitchen laptop has the one stem
+ *  model it lacks (admin.js `S.dev.missing`). */
 export function workerSettingsFixture(worker: Worker): WorkerSettings {
-	const overrides: ModelOverrides = worker.differs
-		? { stems: { model: 'htdemucs_ft' }, align: { asrModel: 'medium' } }
-		: {};
+	const overrides: ModelOverrides =
+		worker.id === 'stage-gpu' && worker.differs
+			? { stems: { model: 'htdemucs_ft' }, align: { asrModel: 'medium' } }
+			: worker.id === 'kitchen-laptop' && worker.status === 'problem'
+				? { stems: { model: 'bs-roformer-1297' } }
+				: {};
 	return {
 		effective: effectiveProfile(DEFAULT_MODEL_PROFILE, overrides),
 		overrides,

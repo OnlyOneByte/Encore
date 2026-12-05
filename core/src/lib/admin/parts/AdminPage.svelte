@@ -107,10 +107,9 @@
 	h1:focus {
 		outline: none;
 	}
+	/* The prototype's `.phead .row`: each extra wraps on its own beside the title, not as one block. */
 	.extra {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--enc-space-xs);
+		display: contents;
 	}
 	.sub {
 		margin: 0;
