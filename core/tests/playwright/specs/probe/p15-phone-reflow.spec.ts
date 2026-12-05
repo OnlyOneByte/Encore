@@ -116,7 +116,7 @@ async function read(page: Page): Promise<Reading> {
  * a clean 320 and PASSES every arm. An unanswerable environment must be loud, never a skip.
  */
 async function measure(page: Page, label: string, path: string, ready: () => Promise<unknown>): Promise<Reading> {
-	// THE SURFACE IS THE ONE NAMED, checked rather than assumed: `/settings` answers 303 to an unjoined guest and
+	// THE SURFACE IS THE ONE NAMED, checked rather than assumed: `/settings/you` answers 303 to an unjoined guest and
 	// lands on `/`, which walks plenty of elements, measures a clean 320 and passes the arm under the wrong
 	// label. The old driver measured exactly that.
 	const landed = new URL(page.url()).pathname;
@@ -170,25 +170,8 @@ test('the join surface reflows at 320px with the text doubled', async ({ world, 
 });
 
 /**
- * JOINED FIRST, because `/settings` answers 303 to an unjoined guest: this surface is only reachable from inside
- * the room. What gets measured is the ROOM SCOPE, which is what `/settings` resolves to now that the three scopes
- * are three routes — the deepest of the three and the one the gear opens, so it is still the worst case this claim
- * has to hold for. Its own `#queue-order` control is the readiness signal, where the old driver slept.
- */
-test('/settings reflows at 320px with the text doubled', async ({ world, page }) => {
-	await world.joinAs(page, 'ReflowSettings');
-	await page.goto('/settings');
-	assertReflows(
-		'/settings',
-		await measure(page, '/settings', '/settings', () =>
-			page.locator(SEL.setting('queue-order')).waitFor({ state: 'attached' })
-		)
-	);
-});
-
-/**
- * THE MACHINE SCOPE, so both settings routes are measured (the You scope went with ENC-YOU-090; G-29's own probes
- * hold its 320 × 200%). Its `Advanced` trigger and `Processing metrics ·
+ * THE MACHINE SCOPE, the one old settings route left (You went with ENC-YOU-090 and the room's with #2821; their
+ * new screens' own probes hold their 320 × 200%). Its `Advanced` trigger and `Processing metrics ·
  * internal` out-link are `size="block"` rows with a trailing note or Badge — the same shape as the room scope's
  * `Party stats · safe to share` door, whose Badge overhung its own box while the Button base's nowrap applied to
  * `block`.

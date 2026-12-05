@@ -255,7 +255,6 @@ const MAX_PHASE_AT = 2879;
 
 export const MIN_SONG_INTRO_MS = 500;
 export const MAX_SONG_INTRO_MS = 10_000;
-export const SONG_INTRO_STEP_MS = 500;
 
 const DEFAULT_AUTO_START_SEC = 5;
 const MAX_AUTO_START_SEC = 30;

@@ -6,9 +6,9 @@ import type { Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Host-only scopes send a guest to /host, so a guest is shot on the two it can open (You is G-29's since ENC-YOU-090). */
-const HOST = ['/settings', '/settings/server', '/settings/ready', '/settings/screens'];
-const GUEST = ['/settings', '/settings/server'];
+/** The one old scope left: You is G-29's (ENC-YOU-090) and the room's is the new client's (#2821). */
+const HOST = ['/settings/server'];
+const GUEST = ['/settings/server'];
 const SIZES = [
 	{ width: 390, height: 844 },
 	{ width: 320, height: 568 }

@@ -27,13 +27,16 @@ test('CLAIM 4 every focusable control draws a >=2px outline in the resolved --fo
 }) => {
 	const page = await world.openPhone(`Focus${Date.now() % 1_000_000}`);
 	await page.setViewportSize({ width: 390, height: 844 });
+	// The host, so the machine scope's selects and range input are live rather than inert.
+	await world.becomeHost(page);
 
 	const badFocus: string[] = [];
 	const focusReadings: FocusReading[] = [];
 
-	// Two surfaces: the phone route carries the search FIELD, the one control whose ring is on its wrapper,
-	// while /settings carries every <select> and range input, whose rings come from different rules.
-	for (const where of ['/', '/settings']) {
+	// Two surfaces: the phone route carries the search FIELD, the one control whose ring is on its wrapper, while
+	// /settings/server carries the <select>s and the range input, whose rings come from different rules (the room
+	// scope's page, which had more of them, went with #2821).
+	for (const where of ['/', '/settings/server']) {
 		await page.goto(where);
 		// A DWELL before a PAINT is read: the route's own transition has to finish, or the outline read back is
 		// the one on an element still moving.

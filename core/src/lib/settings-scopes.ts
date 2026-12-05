@@ -30,7 +30,8 @@ export const SETTINGS_SCOPES = {
 		label: 'The party',
 		blastRadius: 'Everyone in this room',
 		chip: { icon: 'users', text: 'This room' },
-		href: '/settings'
+		// ENC-ROOM-090 (#2821): the room scope is Room settings now; You and This machine link there.
+		href: '/room'
 	},
 	server: {
 		label: 'This machine',

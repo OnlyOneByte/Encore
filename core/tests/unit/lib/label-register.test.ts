@@ -34,13 +34,9 @@ function strip(source: string): string {
 }
 
 const guidingTrack = strip(read('src/lib/components/GuidingTrack.svelte'));
-/* `/settings` IS TWO SCOPE ROUTES — the room scope at `/settings` and `/settings/server` — so the surface's labels
-   are read as the files joined. `read` throws when a subject is gone, so a renamed or deleted scope reds here rather
-   than quietly shrinking the census below. */
-// Behind the lyrics (proposal 31) is the room scope's own page, so its labels count with the room's.
-const settings = ['+page.svelte', 'behind/+page.svelte', 'server/+page.svelte']
-	.map((f) => strip(read(`src/routes/(phone)/settings/${f}`)))
-	.join('\n');
+/* `/settings` IS ONE SCOPE ROUTE since the Room settings switch (#2821): `/settings/server`. `read` throws when a
+   subject is gone, so a renamed or deleted scope reds here rather than quietly shrinking the census below. */
+const settings = ['server/+page.svelte'].map((f) => strip(read(`src/routes/(phone)/settings/${f}`))).join('\n');
 // The old join (JoinLanding, CodeEntry) went with ENC-JOIN-090 and the old You scope (ColourRing) with ENC-YOU-090;
 // G-01, G-02 and G-30 spell their copy from the catalogue.
 
@@ -213,7 +209,7 @@ test("the second person is the singer's own values only, so nothing the room or 
 	expect(roomOrBox).toEqual([]);
 });
 
-test('the field-label census is 24, all bare: the old surfaces own none of the singer’s values', () => {
+test('the field-label census is 10, all bare: the old surfaces own none of the singer’s values', () => {
 	// Every label the app renders through either carrier, counted where it is WRITTEN.
 	const census = [
 		...fieldLabelTexts(settings), // every label the scope routes spell inline
@@ -227,8 +223,9 @@ test('the field-label census is 24, all bare: the old surfaces own none of the s
 	// figure is the same 33 it was before — and why this census reads the three as one surface. 29 since D-44: Behind
 	// the lyrics keeps only its three choice buttons, and its four field labels went with their columns (33 - 4). 26
 	// since ENC-JOIN-090 deleted the old join screen and its three (Your name, Room code, Your color). 24 since
-	// ENC-YOU-090 deleted the old You scope and its two (Your name, Your color).
-	expect(census).toHaveLength(24);
+	// ENC-YOU-090 deleted the old You scope and its two (Your name, Your color). 10 since the Room settings switch
+	// (#2821) deleted the room scope and its 14; C-02 to C-07 draw those settings with C13 rows, not these carriers.
+	expect(census).toHaveLength(10);
 	// A CLOSED SET: no old surface edits the singer's own name or colour, so none of their labels is possessive.
 	expect(census.filter((text) => /^Your\b/.test(text))).toEqual([]);
 });

@@ -88,9 +88,8 @@ async function scope(page: Page, path: string, ready: string): Promise<void> {
 	await expect(page.locator(ready)).toBeVisible();
 }
 
-/** The scope routes, with the control each one is ready at. `/settings` IS the room scope (You is G-29's now). */
+/** The old scope route left, with the control it is ready at (You is G-29's, the room's went with #2821). */
 const SCOPE = {
-	room: { path: '/settings', ready: SEL.setting('queue-order') },
 	server: { path: '/settings/server', ready: SEL.setting('engine') }
 } as const;
 
@@ -99,13 +98,6 @@ async function reveal(page: Page, selector: string): Promise<void> {
 	const control = page.locator(selector);
 	await control.scrollIntoViewIfNeeded();
 	await expect(control).toBeInViewport();
-}
-
-/** A room or deployment setting through its real `<select>`. The value is the registry id, so a renamed
- *  label cannot break the frame. */
-async function choose(page: Page, id: string, value: string): Promise<void> {
-	await page.locator(SEL.setting(id)).selectOption(value);
-	await expect(page.locator(SEL.setting(id))).toHaveValue(value);
 }
 
 /**
@@ -278,26 +270,6 @@ const FRAMES: Frame[] = [
 		}
 	},
 	{
-		name: 'settings-party',
-		what: 'this room: the house rule for who sings next, the guiding track, and the stage look',
-		surface: 'phone',
-		viewport: SETTINGS,
-		setup: async (page) => {
-			await scope(page, SCOPE.room.path, SCOPE.room.ready);
-			await reveal(page, SEL.setting('queue-order'));
-		}
-	},
-	{
-		name: 'settings-party-lyrics',
-		what: 'lyrics on the TV: marker, highlight, lead, size, font, case, rows',
-		surface: 'phone',
-		viewport: SETTINGS,
-		setup: async (page) => {
-			await scope(page, SCOPE.room.path, SCOPE.room.ready);
-			await reveal(page, SEL.setting('lyrics-highlight'));
-		}
-	},
-	{
 		name: 'settings-server',
 		what: 'the machine scope: splitter, lyrics engine, the join address, re-processing',
 		surface: 'phone',
@@ -326,23 +298,6 @@ const FRAMES: Frame[] = [
 			await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 			// The panel opens below the fold, behind the docked now-playing row, so the frame has to scroll to it.
 			await reveal(page, SEL.setting('enqueue-upgrade'));
-		}
-	},
-	{
-		name: 'settings-lyrics-clamped',
-		what: 'a line-sync deployment: the word choices greyed out under a "Line timing only" badge',
-		surface: 'phone',
-		viewport: SETTINGS,
-		setup: async (page) => {
-			// TWO SCOPES, in order, because the cause and the effect live on different ones: machine timing decides
-			// whether per-word timings EXIST, the room only decides how they are drawn. Nothing puts the deployment
-			// back afterwards: a core per test means no later frame shares it.
-			await scope(page, SCOPE.server.path, SCOPE.server.ready);
-			await choose(page, 'sync-mode', 'lines');
-			await scope(page, SCOPE.room.path, SCOPE.room.ready);
-			await expect(page.getByText('Line timing only')).toBeVisible();
-			await expect(page.locator(`${SEL.setting('lyrics-highlight')} option[value="word"]`)).toBeDisabled();
-			await reveal(page, SEL.setting('lyrics-highlight'));
 		}
 	},
 	{

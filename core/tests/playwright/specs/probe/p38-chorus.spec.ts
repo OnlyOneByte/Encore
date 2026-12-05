@@ -283,19 +283,11 @@ test("P38 · off by default: a solo song shows no gold and no cue until the host
 	await expect(tv.locator('.lyrics .chorus-cue')).toHaveCount(0);
 	await frame(tv, testInfo, 'tv-1920-off');
 
-	await phone.goto('/settings');
-	const toggle = phone.getByRole('switch', { name: 'Show the chorus to the room' });
-	await expect(toggle).not.toBeChecked();
-	for (const width of [390, 320]) {
-		await phone.setViewportSize({ width, height: 844 });
-		// Centred, so the dock along the bottom never covers it in the frame.
-		await toggle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-		const path = testInfo.outputPath(`phone-${width}-switch.png`);
-		await phone.screenshot({ path });
-		await testInfo.attach(`phone-${width}-switch`, { path, contentType: 'image/png' });
-	}
+	// The switch's page went with #2821; Room settings has no chorus row (D-43), so it is set by the room's route,
+	// which still takes the old TV's columns (shim: legacy-adapter, until the TV's switch).
+	const chorus = (on: boolean) => phone.request.put('/api/room/settings', { data: { patch: { tvChorus: on } } });
 	// On: the gold and the "Chorus" cue come back, without a reload.
-	await toggle.click();
+	expect((await chorus(true)).ok()).toBe(true);
 	await expect(tv.locator('.lyrics .row.chorus')).toHaveCount(21, { timeout: 5_000 });
 	await expect(tv.locator('.lyrics .chorus-cue')).toHaveCount(7);
 	await expect(tv.locator('.lyrics .chorus-cue').first()).toHaveText('Chorus');
@@ -303,7 +295,7 @@ test("P38 · off by default: a solo song shows no gold and no cue until the host
 	await expect(tv.locator('.lyrics .chorus-cue.on')).toHaveCount(1);
 	await frame(tv, testInfo, 'tv-1920-on');
 	// And off again.
-	await toggle.click();
+	expect((await chorus(false)).ok()).toBe(true);
 	await expect(tv.locator('.lyrics .row.chorus')).toHaveCount(0, { timeout: 5_000 });
 	await expect(tv.locator('.lyrics .chorus-cue')).toHaveCount(0);
 });

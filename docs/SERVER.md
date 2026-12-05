@@ -1383,10 +1383,8 @@ changes nothing in the room (API-07).
   The You page shows its switch, "Unlock Server with this login", to the key holder and to a login that has it.
   A stolen device cookie of an admin login is a host session, as a stolen `encore_admin` is; logging out,
   "Sign out the other phones" and a reset code all end it, and the flag goes with the login.
-- **What a guest sees.** The Party pages (`/settings`, `/settings/behind`, `/settings/ready`,
-  `/settings/screens`, `/settings/people`) open for anyone joined, through `partyGate`; the one Server control on
-  them, Quality, is disabled with a lock for anyone but the admin, and the Screens page offers its actions only while
-  the `screens` room control is open to this phone. `/settings/server` loads for a joined guest with the panel `inert` and one card, "Only the host can
+- **What a guest sees.** The party's pages are Room settings (`/room`, C-01 to C-14) since #2821, open to anyone
+  joined, each room control behind its lock (C-24). `/settings/server` loads for a joined guest with the panel `inert` and one card, "Only the host can
   change these", naming what the host link looks like. The operator pages send anyone else to `/host`. The
   server refuses a write either way, with 403.
 
@@ -2099,8 +2097,6 @@ so the room gets `room.patch { checks, boxWarnings }`; a rebuild that only moves
 - **Schema.** `room_check_state (room_id, check_id, hidden_by, hidden_at, asked_by, asked_at)`, keyed by room and
   check; `*_by` is a JSON PersonRef. `rooms.started_at` comes with D-13 and is written by D-39's Start the party;
   until then `room.started` stays `true`.
-- **The old page.** `/settings/ready` reads these routes through `legacyReadyRows()` and the fetch helpers in
-  `ws/legacy-adapter.ts` (`// shim: legacy-adapter`), one row per check, until H-04's switch PR.
 - **Worker notes.** `worker:hello` carries `warnings: [{ code, text, detail? }]`, the lines the worker prints at
   boot: `youtube-gap`, `auto-lyrics-off`, `diarize-off`, `no-capabilities`, and `faster-setup`, which names the
   `dev.sh` command that fixes one of two boxes. On Apple Silicon without `demucs-mlx` it is silenced by a hand-set

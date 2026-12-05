@@ -5,7 +5,7 @@ import { test, expect } from '../../world/fixtures';
 import { startFakeWorker } from '../../world/workers';
 import { readySong, queueReady } from '../../world/actors';
 import { putRoom } from '../../world/reactions';
-import { screenAct, screenRows } from '../../world/screens';
+import { openScreenSheet, screenAct, screenRows, showsPicker } from '../../world/screens';
 import { sendPlayerCommand } from './audio-probe-support';
 import type { Browser, Page } from '@playwright/test';
 import type { World } from '../../world/fixtures';
@@ -51,15 +51,14 @@ test('Words only: the host sets it, the copy shows the words alone and who is ne
 		await expect(copy.locator('.lyrics .row.current')).toBeVisible({ timeout: 30_000 });
 		const tvPx = await lyricPx(tv);
 
-		// The host's control: on each copy, not on the TV.
-		await host.goto('/settings/screens');
+		// The host's control (C-08's sheet, #2821): on each copy, not on the TV, whose sheet only says Everything.
 		const [tvRow, copyRow] = await rows(host);
 		expect(tvRow!.isTv).toBe(true);
-		await expect(host.getByRole('radiogroup', { name: `What ${tvRow!.name} shows` })).toHaveCount(0);
-		const picker = host.getByRole('radiogroup', { name: `What ${copyRow!.name} shows` });
-		await expect(picker.getByRole('radio', { name: 'Everything' })).toHaveAttribute('aria-checked', 'true');
+		await expect(showsPicker(await openScreenSheet(host, tvRow!.name))).toHaveCount(0);
+		const picker = showsPicker(await openScreenSheet(host, copyRow!.name));
+		await expect(picker.filter({ hasText: 'Everything' })).toHaveAttribute('aria-checked', 'true');
 		const t0 = Date.now();
-		await picker.getByRole('radio', { name: 'Words only' }).click();
+		await picker.filter({ hasText: 'Words only' }).click();
 
 		// Within a second the copy is a singer's monitor: the words, bigger, and nothing else on the stage.
 		await expect(copy.locator('.lower-third')).toHaveCount(0, { timeout: 1_000 });
@@ -69,7 +68,7 @@ test('Words only: the host sets it, the copy shows the words alone and who is ne
 		expect(await lyricPx(copy), 'the words are ~1.7x the TV').toBeGreaterThan(tvPx * 1.6);
 		// Who is next, once the copy's chip has gone to sleep (they share the top-right corner).
 		await expect(copy.locator('.words-next')).toHaveText(/Theo\s+is next/, { timeout: 40_000 });
-		await expect(picker.getByRole('radio', { name: 'Words only' })).toHaveAttribute('aria-checked', 'true');
+		await expect(picker.filter({ hasText: 'Words only' })).toHaveAttribute('aria-checked', 'true');
 		// The TV is untouched.
 		await expect(tv.locator('.lower-third')).toBeVisible();
 		await shot(copy, 'words-1920');

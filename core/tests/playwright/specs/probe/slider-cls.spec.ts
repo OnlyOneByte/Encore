@@ -1,7 +1,8 @@
 // A SLIDER IS DRAWN WHERE IT ENDS UP (#1404). Bits' `contain` measured the thumb and rail after mount, so the server's
 // thumb sat on a 0-100 scale and jumped 10-13px right on hydration (CLS 0.00034 at 390 on /settings). The shared slider
 // now draws contain's geometry from `--p` (`ui/slider/slider.svelte`), so a cold load records no shift from a thumb, and
-// the thumb still follows its value.
+// the thumb still follows its value. Measured on /settings/server, the old page left with one since the room scope's
+// went (#2821).
 import { test, expect } from '../../world/fixtures';
 import { SEL } from '../../world/selectors';
 
@@ -9,7 +10,7 @@ for (const [w, h] of [
 	[390, 844],
 	[320, 568]
 ] as const) {
-	test(`a cold /settings load at ${w} shifts no slider thumb`, async ({ world, browser }) => {
+	test(`a cold /settings/server load at ${w} shifts no slider thumb`, async ({ world, browser }) => {
 		const seed = await world.openPhone('Maya');
 		await world.becomeHost(seed);
 		const ctx = await browser.newContext({ baseURL: world.baseURL, viewport: { width: w, height: h } });
@@ -24,17 +25,17 @@ for (const [w, h] of [
 			}).observe({ type: 'layout-shift', buffered: true });
 		});
 		const page = await ctx.newPage();
-		await page.goto('/settings', { waitUntil: 'networkidle' });
-		await expect(page.locator(SEL.setting('queue-order'))).toBeVisible();
+		await page.goto('/settings/server', { waitUntil: 'networkidle' });
+		await expect(page.locator(SEL.setting('max-processes'))).toBeVisible();
 		await page.waitForTimeout(1000);
 		expect(await page.evaluate(() => (window as unknown as { __thumbShifts: number[] }).__thumbShifts)).toEqual([]);
 
-		// The position follows the value, not a measurement: one step right from the room's 0% moves the thumb right.
-		const thumb = page.getByRole('slider', { name: 'Default guide level for the room' });
+		// The position follows the value, not a measurement: one step left moves the thumb left.
+		const thumb = page.getByRole('slider', { name: 'Songs one singer can make at once' });
 		const before = (await thumb.boundingBox())!.x;
 		await thumb.focus();
-		await page.keyboard.press('ArrowRight');
-		await expect.poll(async () => (await thumb.boundingBox())!.x).toBeGreaterThan(before);
+		await page.keyboard.press('ArrowLeft');
+		await expect.poll(async () => (await thumb.boundingBox())!.x).toBeLessThan(before);
 		await ctx.close();
 	});
 }

@@ -32,20 +32,13 @@ test('#1571 · Who can skip: the host picks The singer, and only the singer can 
 	const maya = await world.openPhone('Maya');
 	const theo = await world.openPhone('Theo');
 
-	// The setting: two chips, Everyone pressed by default.
-	await host.goto('/settings');
-	const group = host.getByRole('group', { name: 'Who can skip' });
-	await expect(group.getByRole('button', { name: 'Everyone' })).toHaveAttribute('aria-pressed', 'true');
-	await group.getByRole('button', { name: 'The singer' }).click();
-	await expect(group.getByRole('button', { name: 'The singer' })).toHaveAttribute('aria-pressed', 'true');
+	// The setting, Everyone by default. Its control is C-02's since #2821 (room-turns.spec); here it is set by its route.
+	expect((await (await host.request.get('/api/settings')).json()).room?.whoCanSkip).toBe('everyone');
+	const put = await host.request.put('/api/room/settings', { data: { patch: { whoCanSkip: 'singer' } } });
+	expect(put.ok()).toBe(true);
 	await expect
 		.poll(async () => (await (await host.request.get('/api/settings')).json()).room?.whoCanSkip)
 		.toBe('singer');
-	for (const width of [390, 320]) {
-		await host.setViewportSize({ width, height: 844 });
-		await group.scrollIntoViewIfNeeded();
-		if (process.env.SHOT_DIR) await host.screenshot({ path: `${process.env.SHOT_DIR}/who-can-skip-${width}.png` });
-	}
 
 	await readySong(world, maya, 'long-night');
 	await readySong(world, theo, 'caroline');

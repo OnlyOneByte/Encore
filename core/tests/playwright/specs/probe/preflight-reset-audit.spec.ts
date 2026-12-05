@@ -161,8 +161,8 @@ interface Surface {
 /**
  * Reachable by URL alone — no driving, no state machine — because two runs must produce the SAME population,
  * and a driven flow is where run-to-run divergence enters. `join: true` earns its one driven step because
- * `/settings` is the densest FORM surface and Preflight's form-control block is the half most likely to do
- * visible damage.
+ * `/settings/server` is the densest FORM surface left on the old UI (the room scope's `/settings` went with #2821)
+ * and Preflight's form-control block is the half most likely to do visible damage.
  */
 const SURFACES: Surface[] = [
 	{
@@ -179,12 +179,11 @@ const SURFACES: Surface[] = [
 	{ name: 'phone-join', url: '/join', vp: PHONE, ready: (page) => page.locator(SEL.codeBoxes) },
 	{
 		name: 'settings',
-		url: '/settings',
+		url: '/settings/server',
 		vp: PHONE,
 		join: true,
-		// `/settings` IS the room scope — there is no tablist to wait on any more — so the readiness signal is the
-		// first control of its first card, which is also what p15 waits on.
-		ready: (page) => page.locator(SEL.setting('queue-order'))
+		// The machine scope's own control is the readiness signal.
+		ready: (page) => page.locator(SEL.setting('max-processes'))
 	},
 	// The whole page body is keyed on the fetched payload (`{#if !metrics} Loading… {:else}`), so the absence
 	// of that word is precisely "the fetch landed".

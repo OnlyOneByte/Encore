@@ -185,27 +185,13 @@ test('every TV string built outside the TV sources is ASCII for signs too', () =
 	expect(tv.find((t) => t.f === 'src/lib/tv/TvLobby.svelte')!.text).toContain('processStageLabelAscii(');
 });
 
-test('the room and machine settings speak guest words, and state the scope once, in the header', () => {
-	for (const f of ['src/routes/(phone)/settings/+page.svelte', 'src/routes/(phone)/settings/server/+page.svelte']) {
-		const page = strip(read(f));
-		expect(page, f).not.toContain('<Card.Scope>');
-		for (const old of ['>Rotation<', 'Kick out after', 'Grace period', 'Process quality', 'Quality ceiling', 'No cap'])
-			expect(page, `${f}: ${old}`).not.toContain(old);
-	}
-	const room = strip(read('src/routes/(phone)/settings/+page.svelte'));
-	for (const now of ['>Turns<', 'Skip a quiet phone after', '>Guide<', '>Quality<', 'Best available'])
-		expect(room, now).toContain(now);
-	// Quality lives IN the Sound section, so the page has exactly one "Sound" heading and no "Sound quality" twice.
-	expect(room.match(/>Sound</g)?.length).toBe(1);
-	expect(room).not.toContain('Sound quality');
-	expect(room).not.toContain('id="quality"');
-	// The Sound section ends at its OWN close, so a headless section slipped in after it does not count as inside it.
-	const soundAt = room.indexOf('id="sound"');
-	const sound = room.slice(soundAt, room.indexOf('</section>', soundAt));
-	expect(sound).toContain('id="quality-ceiling"');
-	expect(sound.match(/<(section|h2)\b/g), 'one section, one heading').toEqual(['<h2']);
-	// The grace VALUE wraps as one piece: at 320 `1 hr 30 min` broke after its first word.
-	expect(room).toContain('<span class="value">{graceLabel}</span>');
+// The room scope's page went with the Room settings switch (#2821); C-02 and C-03 hold its words now.
+test('the machine settings speak guest words, and state the scope once, in the header', () => {
+	const f = 'src/routes/(phone)/settings/server/+page.svelte';
+	const page = strip(read(f));
+	expect(page, f).not.toContain('<Card.Scope>');
+	for (const old of ['>Rotation<', 'Kick out after', 'Grace period', 'Process quality', 'Quality ceiling', 'No cap'])
+		expect(page, `${f}: ${old}`).not.toContain(old);
 	// The row rules are the settings shell's, which every scope draws with (#1403).
 	expect(read('src/lib/ui/SettingsScope.svelte')).toMatch(/\.panel :global\(\.value\) \{\s*white-space: nowrap;/);
 	expect(strip(read('src/lib/components/GuidingTrack.svelte'))).not.toContain('Guiding track');

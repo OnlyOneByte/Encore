@@ -37,7 +37,9 @@ export const SWITCHED: readonly string[] = [
 	'/playlists',
 	'/you',
 	'/ended',
-	'/removed'
+	'/removed',
+	// ENC-ROOM-090 (#2821): Room settings, setup and host (C-01 to C-14, C-22 to C-25, H-03, H-04, H-08 to H-10).
+	'/room'
 ];
 
 export function isSwitched(path: string, switched: readonly string[] = SWITCHED): boolean {
