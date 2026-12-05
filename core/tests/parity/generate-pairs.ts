@@ -24,7 +24,10 @@ const MODE: Record<Surface, Pair['mode']> = { client: 'visual', admin: 'visual',
  *  host view (this phone the host, C-23-AT-04) and its hand-over, G-02's expired code, C-22's Take host? (opened over
  *  /room, C-22-AT-04; Alex the host for `/taken`), G-01's colour view, and G-24's End song confirm over Singing. An
  *  entry here answers where the spec's App cell names a URL plus a step. */
-const STATE_ROUTES: Record<string, { path: string; state?: string; at?: string; query?: string; needsAt?: true }> = {
+const STATE_ROUTES: Record<
+	string,
+	{ path: string; state?: string; at?: string; query?: string; needsAt?: true; overCell?: true; seedOnly?: true }
+> = {
 	error: { path: '/', state: 'error' },
 	notfound: { path: '/no-such-page' },
 	removed: { path: '/removed', state: 'removed', at: 'theo' },
@@ -32,7 +35,8 @@ const STATE_ROUTES: Record<string, { path: string; state?: string; at?: string; 
 	'ended/host': { path: '/ended', state: 'ended-by-me', at: 'finale' },
 	invite: { path: '/duet/islands', query: 'invite=t-priya', state: 'invite', needsAt: true },
 	'people/empty': { path: '/room/people', state: 'people-empty' },
-	'now/songs': { path: '/line', query: 'view=mine', state: 'mine-seed' },
+	// party.js seeds G-20's four songs only with no `?at=` (G-05); a named moment shows its own Mine (`seedOnly`).
+	'now/songs': { path: '/line', query: 'view=mine', state: 'mine-seed', seedOnly: true },
 	host: { path: '/room/host', query: 'host=me' },
 	'host/pending': { path: '/room/host', query: 'host=me', state: 'handover-pending' },
 	'join-code/expired': { path: '/join', state: 'code-expired' },
@@ -42,6 +46,12 @@ const STATE_ROUTES: Record<string, { path: string; state?: string; at?: string; 
 	becomehost: { path: '/', query: 'host=alex', state: 'become-host' },
 	'becomehost/expired': { path: '/', query: 'host=alex', state: 'become-host-expired' },
 	'join-colour': { path: '/join/PINE42', state: 'join-colour' },
+	// S-11 (01 §7.1): the preview says the room is full.
+	'join-full': { path: '/join/PINE42', state: 'join-full', at: 'arrive' },
+	// G-03: Welcome back needs the preview to know this phone; the App cell names the route alone (`overCell`).
+	'join-back': { path: '/join/PINE42', state: 'returning', at: 'arrive', overCell: true },
+	// S-01's You're up is G-24's: Sam's own turn, at theo, where Sam has one (`#upnow` alone is arrive, with none).
+	upnow: { path: '/turn', state: 'youre-up', at: 'theo' },
 	'confirm/endsong': { path: '/turn', state: 'singing,confirm-endsong', needsAt: true }
 };
 
@@ -186,7 +196,7 @@ function appUrl(surface: Surface, ref: { query: string; hash: string }, routes: 
 			...at,
 			...keep,
 			...(stateRoute.query ? [stateRoute.query] : []),
-			...(stateRoute.state ? [`state=${stateRoute.state}`] : [])
+			...(stateRoute.state && !(stateRoute.seedOnly && q.has('at')) ? [`state=${stateRoute.state}`] : [])
 		];
 		return stateRoute.path + (s.length ? '?' + s.join('&') : '');
 	}
@@ -303,8 +313,11 @@ export function generate(root: string): { ids: string[]; pairs: Pair[] } {
 			// The spec's own App column wins where it names one (#2840); 01 §2's route for the hash otherwise.
 			// TV specs' App column describes behaviour, not a URL, so the TV keeps its `state` mapping. Where the App
 			// cell gives no URL of its own (a step), a STATE_ROUTES entry for the hash is this file's answer.
+			// An entry marked `overCell` wins over the App cell too: the cell names the route, the entry its state.
 			const url =
-				app === undefined || surface === 'tv'
+				app === undefined ||
+				surface === 'tv' ||
+				(Object.hasOwn(STATE_ROUTES, ref.hash.slice(1)) && STATE_ROUTES[ref.hash.slice(1)]!.overCell)
 					? appUrl(surface, ref, routes)
 					: ((app && ownApp(surface, app, appUrl(surface, ref, routes))) ??
 						(Object.hasOwn(STATE_ROUTES, ref.hash.slice(1)) ? appUrl(surface, ref, routes) : null));

@@ -30,6 +30,7 @@ import { roomGateRefusal } from '$lib/server/rooms/room-gate';
 import type { MeNights, NightRecap, TonightRecap } from '$lib/contract/nights';
 import { joinedSingerId } from '$lib/server/host-gate';
 import { answerLibrary } from './fixture-library';
+import { answerJoin } from './fixture-join';
 import { answerMetrics, fixtureJobsOn } from './fixture-metrics';
 import { fixtureMeNights, fixtureNightRecap, fixtureNightsPath, fixtureTonight } from './fixture-nights';
 import { fixtureCrate, fixtureCrates, fixtureListsPath, fixturePlaylist, fixturePlaylists } from './fixture-lists';
@@ -101,6 +102,11 @@ export async function handleFixture(event: RequestEvent): Promise<Response | nul
 	if (current && !current.holdLoads && request.method === 'GET' && fixturesOn() && localCaller(event)) {
 		const answer = answerLibrary(current, url);
 		if (answer && joinedSingerId(event.cookies)) return answer;
+	}
+	// G-01, S-11: a served room's own code previews that room, for a phone not in yet; `join-full` refuses the join.
+	if (current && !current.holdLoads && fixturesOn() && localCaller(event)) {
+		const answer = answerJoin(current, request.method, url);
+		if (answer) return answer;
 	}
 	// C-09: a served room's Add a screen shows the prototype's invite, not the box's own.
 	if (
@@ -181,7 +187,8 @@ export async function handleFixture(event: RequestEvent): Promise<Response | nul
 	if (!endpoint && parsed.value.states.includes('returning')) markFixtureReturning(event.locals);
 	if (!endpoint && parsed.value.states.includes('waking')) markFixtureWaking(event.locals);
 
-	const room = buildFixture(parsed.value, Date.now());
+	const clock = parsed.value.overrides.clock;
+	const room = buildFixture(parsed.value, clock ? Number(clock) : Date.now());
 	if (!endpoint && room.removed) markFixtureRemoved(event.locals, room.removed);
 	if (!endpoint && room.ended) markFixtureEnded(event.locals, room.ended);
 	// G-24's after-song cold load keeps `/turn` too, with the song gone.

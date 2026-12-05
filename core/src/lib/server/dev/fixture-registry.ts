@@ -43,10 +43,13 @@ export const OVERRIDES = {
 	 *  `viz` is T-04's visualizer band, live with `extras=beat-visualizer` (ENC-TVX-101). */
 	behind: ['beat', 'one', 'viz']
 } as const;
-export type OverrideKey = keyof typeof OVERRIDES | 'drift' | 'extras';
+export type OverrideKey = keyof typeof OVERRIDES | 'drift' | 'extras' | 'clock';
 export type Overrides = { [K in keyof typeof OVERRIDES]?: (typeof OVERRIDES)[K][number] } & {
 	/** D-47: T-14's sync chip, ms (a whole number, as a string on the wire). */
 	drift?: string;
+	/** The time the room is built at, epoch ms: a page whose clock is pinned there reads a state's own times (an undo
+	 *  window, a turn starting) as the moment's, not hours off (the parity pairs). */
+	clock?: string;
 	/** D-48 (AR-49): `all`, `none` or a comma list of TV extra keys; the effective map this fixture's TV gets. */
 	extras?: string;
 };
@@ -62,6 +65,7 @@ export function extrasOverride(value: string): TvExtrasMap | null {
 /** Whether `value` is one `key` takes. */
 export function isOverrideValue(key: OverrideKey, value: unknown): boolean {
 	if (key === 'drift') return typeof value === 'string' && /^-?\d{1,6}$/.test(value);
+	if (key === 'clock') return typeof value === 'string' && /^\d{13}$/.test(value);
 	if (key === 'extras') return typeof value === 'string' && extrasOverride(value) !== null;
 	return (OVERRIDES[key] as readonly unknown[]).includes(value);
 }
@@ -119,6 +123,8 @@ export const STATES = {
 	/** G-01: `/join/[code]` held in Finding the party… or Still looking…, read by the page; the room is unchanged. */
 	'join-finding': 'join-finding',
 	'join-slow': 'join-slow',
+	/** S-11 (01 §7.1): the served room is full, so its preview answers `full: true` and a join `409 room_full`. */
+	'join-full': 'join-full',
 	/** G-04: the login sheet with the plate a refused login leaves, read by the sheet; the room is unchanged. */
 	'login-error': 'login-error',
 	'login-locked': 'login-locked',
@@ -236,5 +242,5 @@ export const STATES = {
 export const isMoment = (v: unknown): v is Moment =>
 	typeof v === 'string' && (MOMENTS as readonly string[]).includes(v);
 export const isOverrideKey = (k: string): k is OverrideKey =>
-	k === 'drift' || k === 'extras' || Object.hasOwn(OVERRIDES, k);
+	k === 'drift' || k === 'extras' || k === 'clock' || Object.hasOwn(OVERRIDES, k);
 export const isStateName = (v: string): v is keyof typeof STATES => Object.hasOwn(STATES, v);

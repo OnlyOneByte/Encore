@@ -338,20 +338,23 @@ for (const pair of PAIRS) {
 			await page.setViewportSize(tv ? APP_TV_VIEWPORT : VIEWPORTS[vp]);
 			// The TV's sound has had its press, so T-07 never stands in for the screen under test (world/tv-room.ts).
 			if (tv && pair.screen !== 'T-07') await page.addInitScript(soundOn);
-			if (phone) await asPhone(page, core.baseURL, phone);
+			// A join pair is a phone not in yet: with the cookie, AR-31 sends `/join…` home (G-01, S-11).
+			const joining = new URL(pair.app!, core.baseURL).pathname.startsWith('/join');
+			if (phone && !joining) await asPhone(page, core.baseURL, phone);
 			if (signedInAdmin(pair.screen)) await asAdmin(page, core.baseURL);
-			// shortcut: a `state=` stamps the server's own now (an undo window, an invite, your turn starting), which a
-			// pinned page would read hours off, so those pairs keep real time; upgrade by giving the fixture door a clock.
+			// The page's clock is pinned at the moment's, and the door builds the room at that same time (`clock=`), so a
+			// song's progress and a state's own times (an undo window, an invite, your turn starting) read as the prototype's.
 			const q = new URL(pair.app!, core.baseURL).searchParams;
-			const clock = phoneSide && q.get('at') && !q.get('state') ? momentClock(q.get('at')!) : null;
+			const clock = phoneSide && q.get('at') ? momentClock(q.get('at')!) : null;
 			if (clock !== null) await page.clock.setFixedTime(clock);
+			const app = clock === null ? pair.app! : `${pair.app!}&clock=${clock}`;
 			const heard = snapshotsOf(page);
 			const change = tv ? TV_CHANGES[q.get('state') ?? ''] : undefined;
-			const first = change ? beforeChange(pair.app!, change) : pair.app!;
+			const first = change ? beforeChange(app, change) : app;
 			const skip = await appSkipReason(page, core.baseURL + (tv ? tvRoute(first) : first), pair.screen);
 			test.skip(skip !== null, skip ?? '');
 			// The TV's pairs read its socket's snapshot as it settles (`settled`), so only the others hold a moment here.
-			if (!tv) await holdMoment(page, core.baseURL, pair.app!, heard, phoneSide);
+			if (!tv) await holdMoment(page, core.baseURL, app, heard, phoneSide);
 			if (!pair.proto) return;
 
 			const proto = await page.context().newPage();

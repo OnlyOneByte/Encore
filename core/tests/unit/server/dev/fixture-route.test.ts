@@ -455,6 +455,15 @@ describe('TVS-40 stress overrides', () => {
 		expect(of('anne').joinedAt > of('kai').joinedAt).toBe(true);
 	});
 
+	test("clock=: the room's own times are stamped at that instant (epoch ms), so a pinned page reads them as made", () => {
+		expect(parseFixtureRequest('theo', 'youre-up', { clock: '1796594400000' })).toMatchObject({
+			ok: true,
+			value: { overrides: { clock: '1796594400000' } }
+		});
+		for (const bad of ['soon', '-1', '17965944000000', 1796594400000])
+			expect(parseFixtureRequest('theo', undefined, { clock: bad })).toEqual({ ok: false, field: 'clock' });
+	});
+
 	test('joined (#2839): arrive with Sam joined, not in line, and C-10 people, as the prototype with no ?at=', () => {
 		expect(buildFixture(req({ at: 'arrive' }), T).snapshot.me).toBeNull();
 		// Only arrive has it: anywhere else it's a mistake (a generator's, say), refused loudly.
