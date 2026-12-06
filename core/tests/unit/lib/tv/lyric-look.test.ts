@@ -1,7 +1,13 @@
 // D-44's `tvLyrics` on the new TV's stage (#2558): the lines around the sung one, the look's CSS variables, the nudge.
 import { expect, test } from 'bun:test';
+import { DEFAULT_ROOM_SETTINGS } from '$lib/contract/core/settings';
+import { toRoomSettings } from '$lib/contract/settings';
 import { LYRICS_DEFAULT, lookStyle, nudgedClock, shownLines } from '$lib/tv/stage/lyric-look';
 import type { BuiltLine } from '$lib/tv/stage/types';
+
+test("the stage's written-out default is the room's default tvLyrics", () => {
+	expect(LYRICS_DEFAULT).toEqual(toRoomSettings(DEFAULT_ROOM_SETTINGS).tvLyrics);
+});
 
 const lines: BuiltLine[] = Array.from({ length: 6 }, (_, i) => ({ id: `l${i}`, rows: [`line ${i}`], part: null }));
 const roles = (o: Parameters<typeof shownLines>[2], at = 2) =>

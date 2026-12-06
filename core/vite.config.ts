@@ -5,11 +5,13 @@ import { browserslistToTargets } from 'lightningcss';
 import { defineConfig } from 'vite';
 import { paletteSlicePlugin } from './config/palette-slice-plugin';
 import { chunkUrlPlugin } from './config/chunk-url-plugin';
+import { serverImportPlugin } from './config/server-import-plugin';
+import { tvIconsPlugin, tvSharedGroup } from './config/tv-chunks';
 import pkg from './package.json' with { type: 'json' };
 
 // Encore core — SvelteKit on Bun. `svelte-adapter-bun` is the one non-first-party seam
 // (docs/ARCHITECTURE.md); if it proves rough, swap to @sveltejs/adapter-node under the Bun runtime.
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isSsrBuild }) => ({
 	// Unset in normal use. The test gallery gives each `vite dev` its own, or two dependency optimisers race on one.
 	cacheDir: process.env.ENCORE_VITE_CACHE_DIR,
 	// A trace .html Playwright writes there made `vite dev` reload every open page mid-test. The test gallery ignores
@@ -41,11 +43,17 @@ export default defineConfig(({ command }) => ({
 		assetsInlineLimit: (file: string) => (file.endsWith('asap-condensed-700.woff2') ? true : undefined),
 		cssTarget: ['chrome111', 'safari16.4', 'firefox128'],
 		target: ['chrome111', 'safari16.4', 'firefox128'],
-		rollupOptions: { external: ['bun:sqlite'] }
+		rollupOptions: {
+			external: ['bun:sqlite'],
+			// The client's chunks only (config/tv-chunks.ts); the server's stay as they were.
+			...(isSsrBuild ? {} : { output: { codeSplitting: { groups: [tvSharedGroup] } } })
+		}
 	},
 	plugins: [
 		paletteSlicePlugin(),
 		chunkUrlPlugin(),
+		serverImportPlugin(),
+		tvIconsPlugin(),
 		// Tailwind v4 through its first-party Vite plugin, not PostCSS. Ordered BEFORE `sveltekit()` as
 		// Tailwind's own SvelteKit guidance specifies. Keep it at a release whose peer range admits this
 		// app's Vite major — `@tailwindcss/vite` only widened to `^8` in 4.2.2.
