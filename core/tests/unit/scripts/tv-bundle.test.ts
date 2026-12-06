@@ -193,6 +193,34 @@ test("D-48 (TV-65): a TV extra's render path reached statically fails, from /tv 
 	expect(next.err).toContain('src/routes/tv/next/+page.svelte -> src/lib/tv/extras/beat-visualizer/VizCanvas.svelte');
 });
 
+test('the contract barrel fails from the new TV only; the old /tv and a contract file of its own pass', () => {
+	const contract = {
+		'src/lib/contract/index.ts': "export * from './roles';",
+		'src/lib/contract/roles.ts': 'export const ROOM_CONTROLS = [];'
+	};
+	const page = (from: string) =>
+		`<script lang='ts'>\n\timport { ROOM_CONTROLS } from '${from}';\n</script>\n{ROOM_CONTROLS.length}`;
+	const old = run(core("export { ROOM_CONTROLS as a } from '$lib/contract';", { extra: contract }));
+	expect(old.err).toBe('');
+	expect(old.code).toBe(0);
+
+	const next = run(
+		core('export const a = 1;', { extra: { ...contract, 'src/routes/tv/next/+page.svelte': page('$lib/contract') } })
+	);
+	expect(next.code).toBe(1);
+	expect(next.err).toContain(
+		'denylisted module src/lib/contract/index.ts (contract index) reached: src/routes/tv/next/+page.svelte -> src/lib/contract/index.ts'
+	);
+
+	const direct = run(
+		core('export const a = 1;', {
+			extra: { ...contract, 'src/routes/tv/next/+page.svelte': page('$lib/contract/roles') }
+		})
+	);
+	expect(direct.err).toBe('');
+	expect(direct.code).toBe(0);
+});
+
 test("fails over tv-budgets.json's gz JS budget", () => {
 	const js = BUDGETS.bundle.jsGzBytes!;
 	const r = run(core('export const a = 1;', { tvPageBytes: randomBytes(js).toString('latin1') }));

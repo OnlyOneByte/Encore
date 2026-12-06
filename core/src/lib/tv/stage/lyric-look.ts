@@ -1,11 +1,19 @@
 // D-44's `tvLyrics` on the new TV's lyric stage (#2558): which lines show around the one being sung, the size, face
 // and case as CSS variables LyricRow reads, and the nudge on the lyrics' clock. Pure, so each is unit-tested.
-import { DEFAULT_ROOM_SETTINGS } from '$lib/contract/core/settings';
-import { toRoomSettings, type TvLyricsSettings } from '$lib/contract/settings';
+import type { TvLyricsSettings } from '$lib/contract/settings';
 import type { SongClock } from './lyricsEngine';
 import type { BuiltLine, LineRole } from './types';
 
-export const LYRICS_DEFAULT: TvLyricsSettings = toRoomSettings(DEFAULT_ROOM_SETTINGS).tvLyrics;
+/** The room's default `tvLyrics`, written out: reading it from the room's defaults brings every setting's rules to the
+ *  TV. A unit test holds it equal to `toRoomSettings(DEFAULT_ROOM_SETTINGS).tvLyrics`. */
+export const LYRICS_DEFAULT: TvLyricsSettings = {
+	style: 'fill',
+	size: 'bigger',
+	font: 'sign',
+	caps: 'as',
+	lines: '2',
+	nudge: 0
+};
 
 /** D-44's sizes as the old TV's `lyrics_scale_pct`: 80, 100, 125. */
 const SCALE: Record<TvLyricsSettings['size'], number> = { big: 0.8, bigger: 1, huge: 1.25 };

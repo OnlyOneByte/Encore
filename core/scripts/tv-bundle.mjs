@@ -29,6 +29,9 @@ const DENY = [
 ];
 // The new TV (`/tv?ui=next`, ENC-TVF-001), walked for the denylist only; its sizes are its own perf gate's.
 const NEXT_TV = ['src/routes/tv/next/+page.svelte', 'src/routes/tv/next/+layout@.svelte'];
+// The new TV's own rules, on top of DENY. The contract barrel re-exports every schema and catalogue, and a top-level
+// `makeRegistry` call keeps them all in the chunk, so the new TV imports the contract files it uses directly.
+const NEXT_DENY = [[/^src\/lib\/contract\/index\.ts$/, 'contract index']];
 // The /tv route's layout chain and page, as SvelteKit's generated nodes name them.
 const ROUTE_FILE = /^src\/routes\/(tv\/)?\+layout\.(svelte|ts|js)$|^src\/routes\/tv\/\+page\.(svelte|ts|js)$/;
 // SvelteKit's client loads the root error page on every route, so its bytes count against /tv (CLAIM 13's finding).
@@ -124,31 +127,40 @@ function valueImports(file, text) {
 	for (const m of code.matchAll(/\bimport\s*(['"])([^'"\n]+)\1/g)) specs.push(m[2]);
 	return specs;
 }
-const reached = new Map(); // module -> the module that imported it first
-const next = NEXT_TV.filter((f) => existsSync(join(root, f)));
-const walked = [...nodes].filter(([k]) => !errorNodes.has(k)).flatMap(([, files]) => files);
-const queue = [...new Set([...walked.filter((f) => f.startsWith('src/') && !ERROR_FILE.test(f)), ...next])];
-for (const f of queue) reached.set(f, null);
-while (queue.length) {
-	const file = queue.shift();
-	if (!(CODE.test(file) || file.endsWith('.css')) || !file.startsWith('src/')) continue;
-	for (const spec of valueImports(file, readFileSync(join(root, file), 'utf8'))) {
-		const id = resolveSpec(file, spec);
-		if (id === null || reached.has(id)) continue;
-		reached.set(id, file);
-		queue.push(id);
+/** Every module the seeds reach, each mapped to the module that imported it first. */
+function walk(seeds) {
+	const reached = new Map();
+	const queue = [...new Set(seeds)];
+	for (const f of queue) reached.set(f, null);
+	while (queue.length) {
+		const file = queue.shift();
+		if (!(CODE.test(file) || file.endsWith('.css')) || !file.startsWith('src/')) continue;
+		for (const spec of valueImports(file, readFileSync(join(root, file), 'utf8'))) {
+			const id = resolveSpec(file, spec);
+			if (id === null || reached.has(id)) continue;
+			reached.set(id, file);
+			queue.push(id);
+		}
+	}
+	return reached;
+}
+const hits = [];
+function deny(reached, rules) {
+	const chain = (id) => {
+		const path = [id];
+		while (reached.get(path[0])) path.unshift(reached.get(path[0]));
+		return path.join(' -> ');
+	};
+	for (const id of reached.keys()) {
+		const rule = rules.find(([re]) => re.test(id));
+		if (rule) hits.push({ id, rule: rule[1], chain: chain(id) });
 	}
 }
-const chain = (id) => {
-	const path = [id];
-	while (reached.get(path[0])) path.unshift(reached.get(path[0]));
-	return path.join(' -> ');
-};
-const hits = [];
-for (const id of reached.keys()) {
-	const rule = DENY.find(([re]) => re.test(id));
-	if (rule) hits.push({ id, rule: rule[1], chain: chain(id) });
-}
+const next = NEXT_TV.filter((f) => existsSync(join(root, f)));
+const walked = [...nodes].filter(([k]) => !errorNodes.has(k)).flatMap(([, files]) => files);
+const reached = walk([...walked.filter((f) => f.startsWith('src/') && !ERROR_FILE.test(f)), ...next]);
+deny(reached, DENY);
+if (next.length) deny(walk(next), NEXT_DENY);
 
 const sorted = [...rows.values()].sort((a, b) => b.gz - a.gz);
 const total = { js: 0, css: 0 };
