@@ -334,10 +334,11 @@ test('A-08 §5 model missing, on the fixture box: Kitchen laptop says what it me
 	if (SHOTS) await page.screenshot({ path: join(SHOTS, 'a08-missing-p390.png'), fullPage: true });
 });
 
-test.describe('on a box without the preview (PH-01: A-08 switches with ENC-ADMA-090)', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('A-08 is not there yet: the admin gets a 404', async ({ world, browser }) => {
+	test('A-08 is live: the admin gets the page, an unknown worker included', async ({ world, browser }) => {
 		const page = await admin(world, browser);
-		expect((await page.goto('/admin/workers/nope'))?.status()).toBe(404);
+		expect((await page.goto('/admin/workers/nope'))?.status()).toBe(200);
+		await expect(page.locator('[data-region="admin-shell"]')).toHaveCount(1);
 	});
 });

@@ -513,11 +513,6 @@ export class RoomLink {
 		this.#emit();
 	}
 
-	/** The room socket, for /host's redial (`ws/redial.ts`), which stays out of this tab's first load (#1495). */
-	get socket(): WsClient | undefined {
-		return this.#ws;
-	}
-
 	#dropSocket(): void {
 		clearTimeout(this.#unreachableTimer);
 		if (this.#libraryRereadSoon) clearTimeout(this.#libraryRereadSoon);

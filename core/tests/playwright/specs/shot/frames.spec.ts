@@ -8,8 +8,8 @@
 // EVIDENCE, NOT ASSERTIONS. Deliberately in no gate list, because a screenshot cannot fail a build, which is
 // also why the `shot` project carries `retries: 0` — a retry would silently
 // overwrite a frame somebody is looking at. So every frame is written into `testInfo.outputDir` and attached
-// to the report for a human or an agent to read. Three frames also hold a pixel baseline: `metrics-top`, and the
-// phone header's two forms, each made only of fixture pixels; see `baseline` below.
+// to the report for a human or an agent to read. Two frames also hold a pixel baseline: the phone header's two
+// forms, each made only of fixture pixels; see `baseline` below. (A-23's frames are its own spec's, a23-metrics.)
 //
 // DPR 1, EVERYWHERE, DELIBERATELY. These frames get read back by a human or an agent, and anything over
 // 2000px on an axis is unreadable in that pipeline. The `shot` project sets `deviceScaleFactor: 1`, and the
@@ -28,7 +28,6 @@ import { SEL } from '../../world/selectors';
 import { openQueue, queueReady } from '../../world/actors';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import type { World } from '../../world/fixtures';
-import { METRICS_FIXTURE, METRICS_FIXTURE_NOW, METRICS_READY_TEXT } from './metrics-fixture';
 
 interface Viewport {
 	width: number;
@@ -37,8 +36,7 @@ interface Viewport {
 
 /**
  * Which page a frame is taken on.
- *  `anon` — a fresh context with no session: the join screen, and the two operator pages that are not
- *           join-gated. Its viewport is the frame's, set at context creation.
+ *  `anon` — a fresh context with no session: the join screen and the phone header. Its viewport is the frame's, set at context creation.
  *  `phone` — a joined phone (`world.openPhone`), because /settings redirects an unjoined visitor to the
  *           join gate and every settings write needs a singer.
  *  `tv`   — `world.openTv()`, which is 1920x1080 because the TV's type scale is vh-relative: shooting it
@@ -58,7 +56,7 @@ interface Frame {
 	 *  grows instead of the layout. */
 	fullPage?: boolean;
 	/** Hold a pixel baseline as well as evidence. Earned only by a frame whose every pixel comes from a
-	 *  fixture — see `metrics-top`. */
+	 *  fixture — see `phone-header-tab`. Playwright suffixes the snapshot with the platform: each OS carries its own PNG. */
 	baseline?: boolean;
 	/** Hold the baseline on this element alone, when only it is made of fixture pixels. */
 	clip?: string;
@@ -70,12 +68,6 @@ const PHONE: Viewport = { width: 390, height: 844 };
 /** The settings size, and its reason: settings is ten cards over three scope routes, and 430x1500
  *  at DPR 1 is what fits the LONGEST of them whole while staying inside the 2000px an agent can read back. */
 const SETTINGS: Viewport = { width: 430, height: 1500 };
-/** /metrics is an operator page with a 900px measure, so it is shot at desktop width; 1400 tall keeps the
- *  other axis under 2000. The narrowing is its own frame (`metrics-narrow`) rather than an env var nobody
- *  reading the frames can see. */
-const METRICS_DESKTOP: Viewport = { width: 1000, height: 1400 };
-/** The case the metrics tables' horizontal scroll exists for. */
-const METRICS_NARROW: Viewport = { width: 390, height: 1400 };
 
 // ── the moves a frame is reached by ───────────────────────────────────────────────────────────────────────
 
@@ -106,44 +98,6 @@ async function reveal(page: Page, selector: string): Promise<void> {
 async function choose(page: Page, id: string, value: string): Promise<void> {
 	await page.locator(SEL.setting(id)).selectOption(value);
 	await expect(page.locator(SEL.setting(id))).toHaveValue(value);
-}
-
-/**
- * Scroll by PROPORTION, which is how the three metrics frames are framed: they want top / middle /
- * bottom of a long page, not a named element, and a proportion cannot rot when a card moves. The wait is on
- * the scroll having LANDED, so this is a condition and not a sleep.
- */
-async function scrollToFraction(page: Page, fraction: number): Promise<void> {
-	const target = await page.evaluate((f) => {
-		const max = Math.max(0, document.body.scrollHeight - window.innerHeight);
-		const y = Math.min(max, Math.round(document.body.scrollHeight * f));
-		window.scrollTo(0, y);
-		return y;
-	}, fraction);
-	await expect
-		.poll(() => page.evaluate(() => Math.round(window.scrollY)))
-		.toBeGreaterThanOrEqual(Math.max(0, target - 2));
-}
-
-/**
- * Answer /api/metrics, and ONLY that path, from the fixture. `page.route` rather than an initScript that
- * replaces `window.fetch`: the same interception one layer down, and it cannot be
- * defeated by the page holding its own reference to fetch.
- */
-async function stubMetrics(page: Page): Promise<void> {
-	// "Last seen" is relative to now, so the frame pins now to the fixture's own instant.
-	await page.clock.setFixedTime(METRICS_FIXTURE_NOW);
-	await page.route('**/api/metrics', (route) =>
-		route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(METRICS_FIXTURE) })
-	);
-}
-
-/** /metrics, loaded, with the fixture on screen. The sample line is a POSITIVE ready signal: it renders only
- *  once the stubbed response has landed, where "Loading… is gone" is also true of a page that never loaded. */
-async function openMetrics(page: Page): Promise<void> {
-	await stubMetrics(page);
-	await page.goto('/metrics');
-	await expect(page.getByText(METRICS_READY_TEXT)).toBeVisible();
 }
 
 /** G-01, at the QR's `/join/CODE` (D-33); a bare `/join` is G-02's code boxes, where the name field does not exist. */
@@ -344,59 +298,6 @@ const FRAMES: Frame[] = [
 			await expect(page.locator(`${SEL.setting('lyrics-highlight')} option[value="word"]`)).toBeDisabled();
 			await reveal(page, SEL.setting('lyrics-highlight'));
 		}
-	},
-	{
-		name: 'metrics-top',
-		what: 'the internal page, head: sample size, end-to-end timing, time per step',
-		surface: 'anon',
-		viewport: METRICS_DESKTOP,
-		// THE ONE BASELINE. Every pixel on this frame comes from `metrics-fixture.ts` — no room code, no
-		// port, no date, no measured number — and what the frame is FOR is wording and column headers, which
-		// is exactly what a pixel baseline protects. Playwright suffixes the snapshot with the platform, and
-		// it has to: the same fixture rasterises its glyphs differently on macOS and Linux (about 2 % of
-		// pixels, all text). So each OS carries its own PNG; the Linux one is shot in the pinned
-		// mcr.microsoft.com/playwright:v1.56.1 image on aarch64; x86_64 is unverified until CI
-		// runs it, and may need its own re-base. A bumped Chromium fails once and is re-based by hand,
-		// which is louder and more honest than a tolerance wide enough to hide a changed heading.
-		baseline: true,
-		setup: openMetrics
-	},
-	{
-		name: 'metrics-models',
-		what: 'cost per model against the rate its own vendor claims — read the wording, never the throughput',
-		surface: 'anon',
-		viewport: METRICS_DESKTOP,
-		setup: async (page) => {
-			await openMetrics(page);
-			await scrollToFraction(page, 0.22);
-		}
-	},
-	{
-		name: 'metrics-tail',
-		what: 'the foot: slowest songs, per-stage timing, and the connected worker’s host facts',
-		surface: 'anon',
-		viewport: METRICS_DESKTOP,
-		setup: async (page) => {
-			await openMetrics(page);
-			await scrollToFraction(page, 1);
-		}
-	},
-	{
-		name: 'metrics-narrow',
-		what: 'the same page on a phone — the case the tables’ horizontal scroll exists for',
-		surface: 'anon',
-		viewport: METRICS_NARROW,
-		setup: openMetrics
-	},
-	{
-		name: 'metrics-narrow-tail',
-		what: 'the foot on a phone: the worker’s resolved profile and host facts wrapping in a narrow column',
-		surface: 'anon',
-		viewport: METRICS_NARROW,
-		setup: async (page) => {
-			await openMetrics(page);
-			await scrollToFraction(page, 1);
-		}
 	}
 ];
 
@@ -427,7 +328,7 @@ async function openSurface(
 	}
 	// An anonymous context, made here rather than through the `page` fixture so the frame's viewport is the
 	// one it is laid out at from the first paint, and so a frame that wants no singer session cannot inherit one.
-	// It holds the host session, which joins no one and is what /metrics needs.
+	// It holds the host session, which joins no one.
 	const context = await browser.newContext({ baseURL: world.baseURL, viewport: frame.viewport });
 	const page = await context.newPage();
 	await world.becomeHost(page);

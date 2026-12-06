@@ -39,7 +39,7 @@ Three files, and none of them wraps a shadcn primitive:
 - `icons.ts` — the mark registry. It exists because iOS renders `⏮ ▶ ⏸ ⏭` as colour emoji, so the
   transport controls could not be codepoints.
 - `PhoneHeader.svelte` — the header on Sing and the tabs: "Encore", your name and dot, the gear.
-- `PageHeader.svelte` — a page's header (the settings scopes, `/host`, `/stats`, `/song`, and the operator pages):
+- `PageHeader.svelte` — a page's header (the settings scopes, `/stats`, `/song`, and the operator pages):
   the back arrow and the title, ink on the ground.
 
 ## The wrapper layer this was meant to hold

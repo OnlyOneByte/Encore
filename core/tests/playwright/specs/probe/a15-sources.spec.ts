@@ -110,3 +110,12 @@ test('A-15: only an admin reaches the page or its data', async ({ world, browser
 	await expect(out).toHaveURL(/\/admin\/sign-in\?next=/);
 	expect((await out.request.get('/api/admin/sources')).status()).toBe(401);
 });
+
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
+	test.use({ coreEnv: {} });
+	test('A-15 is live: the admin gets the page', async ({ world, browser }) => {
+		const page = await admin(world, browser);
+		expect((await page.goto('/admin/sources'))?.status()).toBe(200);
+		await expect(page.getByRole('heading', { level: 1, name: so.title })).toBeVisible();
+	});
+});

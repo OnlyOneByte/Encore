@@ -1,5 +1,5 @@
 // A-12's seed (#2822): /admin/library/[mediaId] carries the old song page's Which lyrics and Timing, admin only,
-// reached from the /admin library list. Real endpoints and a fake worker; the paste's re-time is the worker's.
+// reached from A-11's song sheet. Real endpoints and a fake worker; the paste's re-time is the worker's.
 import { test, expect } from '../../world/fixtures';
 import { DEMO_LIBRARY } from '../../world/seed';
 import { startFakeWorker } from '../../world/workers';
@@ -23,7 +23,7 @@ async function shoot(page: Page, name: string): Promise<void> {
 const audit = async (page: Page, id: string) =>
 	((await (await page.request.get(`/api/audit/${id}`)).json()) as { media?: Record<string, unknown> }).media ?? {};
 
-test('A-12 seed: the admin opens a song from /admin, pastes its lyrics and nudges them', async ({ world }) => {
+test('A-12 seed: the admin opens a song from the library, pastes its lyrics and nudges them', async ({ world }) => {
 	const worker = await startFakeWorker(world, { seconds: 36 });
 	try {
 		const ana = await world.openPhone('Ana');
@@ -31,10 +31,10 @@ test('A-12 seed: the admin opens a song from /admin, pastes its lyrics and nudge
 		await readySong(world, ana, 'long');
 		const track = await world.awaitDemoTrack('long');
 
-		await ana.goto('/admin');
-		await ana.getByRole('link', { name: new RegExp(`^Fix the lyrics of ${track.title}`) }).scrollIntoViewIfNeeded();
-		await shoot(ana, 'admin-list');
-		await ana.getByRole('link', { name: new RegExp(`^Fix the lyrics of ${track.title}`) }).click();
+		// From A-11: the song's sheet links to its A-12 page.
+		await ana.goto('/admin/library');
+		await ana.locator('[data-testid="manage-row"]').filter({ hasText: track.title }).locator('button.open').click();
+		await ana.locator('[data-testid="song-sheet"]').getByRole('link', { name: 'Fix lyrics' }).click();
 		await expect(ana).toHaveURL(new RegExp(`/admin/library/${track.id}$`));
 		await expect(ana.getByRole('heading', { level: 1, name: track.title })).toBeVisible();
 		const lyrics = ana.getByRole('region', { name: 'Which lyrics' });

@@ -1608,47 +1608,6 @@ Proposal 29, PR 3. The phone's half of [Your night](SERVER.md#your-night), and o
 Your nights and G-34 Your night (sections below; Save picture through `$lib/night-picture.ts`). The old You scope's
 nights card, its story page (`/settings/you/nights/:id`) and `$lib/night-story.ts` are deleted (ENC-YOU-090).
 
-### Metrics
-
-`/metrics`, titled Processing stats, is the processing dashboard. It is the admin's: guests get no metrics (D-16), so
-the Processing stats row on You, The party and This machine shows to an admin session only. The TV never links to it. What it promises: durations reported as rates wherever a rate is
-meaningful (raw seconds do not compare across songs of different lengths), a sample size beside every
-average with small ones labelled, worker state first (with none connected, every timing below is history
-rather than live state), and failed runs excluded from the averages.
-
-It opens with the host speed page ([SERVER.md](SERVER.md#the-host-speed-page)). The headline is the page's one
-lit surface: pick to ready as a multiple of song length ("0.62x"), the one place the page says a multiple,
-because that is how goal 2 states it. Then come three cards: by machine, where each machine's time goes,
-and what went wrong with the CSV link. The by-machine table puts "runs on" and the few-runs badge under the
-worker name and has no scroller, so its multiples fit at 320 without sideways scrolling. Each bar segment
-also prints its time, so colour is never the only signal.
-
-`/metrics/<mediaId>` is the per-song audit log, grouped by `processingId` rather than flattened: one media
-id can carry several runs, and a flat attempt list blends them. It states why the published lyric won, and
-distinguishes "a baseline judged it" from "no baseline could, so metadata ordering stood" — the second is
-the case a better similarity metric does not fix. Both screens render every label through
-`src/lib/metrics-format.ts`, so a new job type cannot show its raw database name on one page and a word on
-the other, and every instant through `localStamp` in the viewer's own zone.
-
-### The metrics table scroller
-
-Wide numeric tables scroll rather than squash or reflow into cards, because a shared right edge is what
-makes them readable. `.scroller`'s background is a pair of gradients and both halves are load-bearing: a
-`local` cover rides with the content and hides the `scroll` shadow at each end, so a table that fits shows
-no fade at all. Keep them LINEAR — `radial-gradient(farthest-side …)` resolves to the vertical half-height
-and is invisible across a band a few pixels wide. Right side only: the sticky first column paints
-`var(--card)` at `left: 0`, exactly where a left shadow would go. The shadow is `--bg`, not a glow token,
-because it has to read as depth against `--card`.
-
-**Where scroll timelines run (Chromium, Safari 26), the cut-off column itself fades instead** (#1652): the band
-behind the content read as a border at 320, not as "more this way". A `mask-image` fades the right `--edge` of
-the scroller, and a scroll-driven animation on the scroller's own inline axis takes `--edge` from 3rem to 0 over
-the last 4% of the scroll, so the fade goes once the table is at its end. A table that fits has an inactive timeline,
-which leaves `--edge` at its registered `0px`: no fade. Elsewhere the gradient pair above still applies. The bar
-is `scrollbar-width: thin` in `--line`, so a desktop shows it too. The Workers card's machine facts are words
-(`hostFacts`): "hardware CPU", "cpu cores 2", "system Linux", "runs in a container", and no line at all for a box
-that isn't in one. `probe/metrics-320.spec.ts` covers 320 and 1280.
-
 ### Admin
 
 `/admin` ("Server admin") is the host's page for accounts and songs. Its door is a **Server admin** row on This

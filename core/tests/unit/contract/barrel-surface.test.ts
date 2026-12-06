@@ -130,7 +130,6 @@ const EXPECTED = [
 	// (`PALETTE_STOPS` and the nearest helpers), and it sits in the contract because the registry JSON it reads does.
 	'PROCESSES_UNCAPPED',
 	'PALETTE_STOPS',
-	'PICKED_AT_BOOT',
 	'PROFILE_SETTINGS',
 	'QUEUE_ORDERS',
 	'REACTIONS',

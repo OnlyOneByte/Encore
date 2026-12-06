@@ -8,8 +8,10 @@ import { stageClear } from './audio-probe-support';
 import { joinData, returningData } from '../../world/join';
 import type { Page } from '@playwright/test';
 import { en } from '$lib/copy/en';
+import { t } from '$lib/copy/en-admin';
 
 const a = en.you.account;
+const acc = t.admin.account;
 /** The one Keep toggle, on G-31 Account at `/you/account` (ENC-YOU-090 deleted the old You page's). */
 const keepSwitch = (phone: Page) => phone.locator('[data-screen="G-31"]').getByRole('switch', { name: a.keep });
 const openAccount = async (phone: Page) => {
@@ -25,12 +27,22 @@ async function keepMe(phone: Page): Promise<void> {
 	await expect(keepSwitch(phone)).toBeChecked();
 }
 
-/** Open the host's Reset confirm for `name`: a click on the server-rendered button before hydration opens nothing. */
-async function openReset(host: Page, name: string): Promise<void> {
+/** The admin signs `name`'s phones out from their A-18 (D-46), through its confirm; the account stays (#2547). */
+async function signOutPhones(host: Page, name: string): Promise<void> {
+	const list = (await (await host.request.get('/api/admin/accounts')).json()) as {
+		data: { items: { personId: string; name: string }[] };
+	};
+	await host.goto(`/admin/accounts/${list.data.items.find((r) => r.name === name)!.personId}`);
+	const phones = host.locator('.setr', { hasText: acc.signIn.phones(name) });
+	// A click on the server-rendered row before hydration opens nothing.
 	await expect(async () => {
-		await host.getByRole('button', { name: `Reset ${name}'s phones` }).click();
-		await expect(host.locator('[role="alertdialog"]')).toBeVisible({ timeout: 1_000 });
+		await phones.click();
+		await expect(host.getByRole('alertdialog')).toBeVisible({ timeout: 1_000 });
 	}).toPass({ timeout: 15_000 });
+	const ask = host.getByRole('alertdialog', { name: acc.phonesConfirm.title(name) });
+	await ask.getByRole('button', { name: acc.phonesConfirm.yes }).click();
+	await expect(host.getByText(acc.toast.phonesOut(name))).toBeVisible();
+	await expect(host.getByText(acc.noPhones)).toBeVisible();
 }
 
 /** Leave as the real You does (G-29's row, G-37's confirm; it lands on G-02's `/join`), then scan the QR again: G-03
@@ -190,12 +202,7 @@ test('after a reset, a turn still queued under the name keeps the name until it 
 
 		const host = await (await browser.newContext({ baseURL: world.baseURL })).newPage();
 		await world.becomeHost(host);
-		await host.goto('/admin');
-		await openReset(host, 'Theo');
-		await host.getByRole('button', { name: 'Yes, reset' }).click();
-		// #2547: the account stays listed, with no phones.
-		await expect(host.getByRole('button', { name: "Reset Theo's phones" })).toBeVisible();
-		await expect(host.getByText('0 phones')).toBeVisible();
+		await signOutPhones(host, 'Theo');
 
 		const stranger = await (await browser.newContext({ baseURL: world.baseURL })).newPage();
 		const tryTheo = () => stranger.request.post('/api/join', { data: joinData(world.code, 'Theo') });
@@ -230,10 +237,9 @@ test("the host's Reset phones signs out every phone of a kept person, and they c
 		const copy = await (await browser.newContext({ baseURL: world.baseURL })).newPage();
 		await copy.context().addCookies([{ ...device, sameSite: 'Lax' }]);
 
-		// A guest has no Reset control (/admin sends them to unlock) and the route refuses them.
-		await theo.goto('/admin');
-		await expect(theo).toHaveURL(/\/host\?next=/);
-		await expect(theo.getByRole('button', { name: "Reset Theo's phones" })).toHaveCount(0);
+		// A guest gets no A-18 (/admin sends them to sign in) and the route refuses them.
+		await theo.goto('/admin/accounts/anyone');
+		await expect(theo).toHaveURL(/\/admin\/sign-in\?next=/);
 		const refused = await theo.request.post('/api/admin/accounts/anyone/sign-out-phones', { data: {} });
 		// D-46: a joined phone without an admin session is 403 admin_only.
 		expect(refused.status()).toBe(403);
@@ -242,13 +248,7 @@ test("the host's Reset phones signs out every phone of a kept person, and they c
 			await browser.newContext({ baseURL: world.baseURL, viewport: { width: 390, height: 844 } })
 		).newPage();
 		await world.becomeHost(host);
-		await host.goto('/admin');
-		await expect(host.getByRole('heading', { name: 'Accounts' })).toBeVisible();
-		await openReset(host, 'Theo');
-		await expect(host.locator('[role="alertdialog"]')).toContainText("Sign out Theo's phones?");
-		await host.getByRole('button', { name: 'Yes, reset' }).click();
-		// #2547: the account stays listed; only its phones went.
-		await expect(host.getByRole('button', { name: "Reset Theo's phones" })).toBeVisible();
+		await signOutPhones(host, 'Theo');
 
 		// Neither the phone nor the copy is welcomed back; Theo's night ended, so the phone is back at the join.
 		for (const page of [theo, copy]) {

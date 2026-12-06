@@ -15,7 +15,7 @@ const TV_IMPORTS = {
 	patterns: [
 		{ regex: lib('(client|admin)'), message: `${AR06}; /tv must not import client or admin code.` },
 		{
-			regex: lib('components/ui/(dialog|alert-dialog|input-otp|toggle-group|chart|table|native-select|slider)'),
+			regex: lib('components/ui/(dialog|alert-dialog|input-otp|toggle-group|chart|native-select|slider)'),
 			message: `${AR06}; that UI primitive is not used on /tv.`
 		},
 		{ regex: lib('components/enc/sheet'), message: `${AR06}; sheets are not used on /tv.` },

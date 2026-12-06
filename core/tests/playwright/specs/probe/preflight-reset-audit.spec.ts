@@ -186,21 +186,22 @@ const SURFACES: Surface[] = [
 		// first control of its first card, which is also what p15 waits on.
 		ready: (page) => page.locator(SEL.setting('queue-order'))
 	},
-	// The whole page body is keyed on the fetched payload (`{#if !metrics} Loading… {:else}`), so the absence
-	// of that word is precisely "the fetch landed".
-	{ name: 'metrics', url: '/metrics', vp: PHONE, ready: (page) => page.getByText('Loading…') },
+	// A-23, the admin's.
+	{
+		name: 'metrics',
+		url: '/admin/metrics',
+		vp: PHONE,
+		ready: (page) => page.getByRole('heading', { level: 1, name: 'Processing metrics' })
+	},
 	{ name: 'tv', url: '/tv', vp: TV, tv: true, ready: (page) => page.locator(SEL.tvConnected) }
 ];
-
-/** `metrics` waits for a word to LEAVE; every other surface waits for its anchor to arrive. */
-const WAITS_FOR_ABSENCE = new Set(['metrics']);
 
 async function openSurface(surface: Surface, browser: Browser, world: World): Promise<Page> {
 	if (!surface.join) {
 		const context = await browser.newContext({ baseURL: world.baseURL, viewport: surface.vp });
 		if (surface.tv) await context.addCookies([world.tvCookie]);
 		const page = await context.newPage();
-		// /metrics is the host's, and every settings control is live only for the host.
+		// /admin/metrics is the admin's, and every settings control is live only for the host.
 		await world.becomeHost(page);
 		return page;
 	}
@@ -224,8 +225,7 @@ for (const surface of SURFACES) {
 			`${surface.name} (${surface.url}) did not serve — the surface cannot be measured at all`
 		).toBeLessThan(400);
 
-		if (WAITS_FOR_ABSENCE.has(surface.name)) await expect(surface.ready(page)).toHaveCount(0);
-		else await expect(surface.ready(page).first()).toBeVisible();
+		await expect(surface.ready(page).first()).toBeVisible();
 
 		// A session-gated surface must never be measured as the join landing it fell back to. The old probe
 		// threw here and counted it as a failed surface; this is the same condition, named.

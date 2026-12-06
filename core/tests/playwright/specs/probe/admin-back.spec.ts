@@ -1,11 +1,9 @@
-// 00-shell AdminPage's back link on a previewed box: a nav row's own page drops it from 60em, where the nav already
-// holds the row (the prototype's `.back.up`); a page under a row keeps it; the phone keeps it. A-11 Library has none
-// on a previewed box at all: the Status tab and the brand link already reach /admin (the prototype's `upOf`).
+// 00-shell AdminPage's back link: a nav row's own page drops it from 60em, where the nav already holds the row (the
+// prototype's `.back.up`); a page under a row keeps it; the phone keeps it. A-11 Library has none at all: the Status
+// tab and the brand link already reach /admin (the prototype's `upOf`).
 import { test, expect } from '../../world/fixtures';
 import { startFakeWorker } from '../../world/workers';
 import { t } from '$lib/copy/en-admin';
-
-test.use({ coreEnv: { ENCORE_PREVIEW_UI: '1' } });
 
 test("a nav row's own page drops its back link on the laptop; a page under a row and the phone keep theirs", async ({
 	world,
@@ -30,13 +28,13 @@ test("a nav row's own page drops its back link on the laptop; a page under a row
 	}
 });
 
-test('A-11 on a previewed box has no back link; the Status tab is the way to /admin', async ({ world, browser }) => {
+test('A-11 has no back link; the Status tab is the way to /admin', async ({ world, browser }) => {
 	const context = await browser.newContext({ baseURL: world.baseURL, viewport: { width: 390, height: 844 } });
 	const page = await context.newPage();
 	await world.becomeHost(page);
 	await page.goto('/admin/library');
 	await expect(page.getByRole('heading', { level: 1, name: t.admin.library.title })).toBeVisible();
-	await expect(page.getByRole('main').getByRole('link', { name: t.admin.library.back })).toHaveCount(0);
+	await expect(page.getByRole('main').getByRole('link', { name: 'Server admin' })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: new RegExp(`^${t.admin.shell.tabs.status}`) })).toHaveAttribute(
 		'href',
 		'/admin'

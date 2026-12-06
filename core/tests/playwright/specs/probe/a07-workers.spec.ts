@@ -162,13 +162,13 @@ test('A-07-AT-06: at 320 × 640 at 130 % nothing scrolls sideways and the first 
 	if (SHOTS) await page.screenshot({ path: join(SHOTS, 'a07-p320-t130.png') });
 });
 
-test.describe('on a box without the preview (PH-01: A-07 switches with ENC-ADMA-090)', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('A-07 is not there yet: the admin gets a 404', async ({ world, browser }) => {
+	test('A-07 is live: the admin gets the page', async ({ world, browser }) => {
 		const page = await admin(world, browser);
 		const res = await page.goto('/admin/workers');
-		expect(res?.status()).toBe(404);
-		await expect(heading(page)).toHaveCount(0);
+		expect(res?.status()).toBe(200);
+		await expect(heading(page)).toBeVisible();
 	});
 });
 

@@ -35,13 +35,11 @@
 
 	const SONGS = [
 		{ id: 'library', href: resolve('/admin/[...rest]', { rest: 'library' }) },
-		{ id: 'metrics', href: resolve('/admin/[...rest]', { rest: 'metrics' }) }
+		{ id: 'metrics', href: resolve('/admin/metrics') }
 	] as const;
 
-	// Only the new shell (a previewed box's, until the switch PRs) draws the nav that makes a row's back link repeat it.
-	const up = $derived(
-		Boolean((page.data.admin as { preview?: boolean } | undefined)?.preview) && isNavRow(page.url.pathname)
-	);
+	// The shell's nav draws a nav row's page, so a back link there would repeat it.
+	const up = $derived(isNavRow(page.url.pathname));
 
 	let h1 = $state<HTMLElement>();
 	$effect(() => {

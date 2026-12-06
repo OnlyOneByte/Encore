@@ -306,9 +306,7 @@ export const t = {
 			empty: 'No saved accounts yet. Guests save one from You › Account.',
 			loadError: "Couldn't load this",
 			retry: 'Try again',
-			more: 'Show more',
-			// The old /admin page's way in until the switch PRs (#2096).
-			adminPowerLink: 'Admin power for each login'
+			more: 'Show more'
 		},
 		// A-18 §8 `admin.account.power.*`, the switch A-17 carries too (#2096), and its confirm (R4B-01).
 		account: {
@@ -694,15 +692,11 @@ export const t = {
 			lyrics: 'Which lyrics',
 			timing: 'Timing',
 			loadError: "This song didn't load.",
-			retry: 'Try again',
-			rowLink: 'Lyrics',
-			open: (title: string) => `Fix the lyrics of ${title}`
+			retry: 'Try again'
 		},
 		// A-11 (#2893, the seed): the old Ready shelf's Manage; the rest of the screen comes in phase 7.
 		library: {
 			title: 'Library',
-			back: 'Server admin',
-			all: 'All songs',
 			loadFailed: "The library didn't load.",
 			retry: 'Try again',
 			empty: 'No ready songs yet.',

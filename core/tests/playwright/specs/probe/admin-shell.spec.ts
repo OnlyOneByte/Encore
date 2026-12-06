@@ -1,12 +1,9 @@
 // ENC-ADMA-001 (00-shell §9 tests 1-3) on a real core: the admin gate, the log link's key leaving the URL before the
-// page sends anything, and a session that ends mid-use coming back through sign-in. "Lands on A-06" is /admin, Admin
-// home (#2081).
+// page sends anything, and a session that ends mid-use coming back through sign-in, on a box that is not previewed
+// (ENC-ADMA-090). "Lands on A-06" is /admin, Admin home (#2081).
 import { test, expect } from '../../world/fixtures';
 import { TEST_HOST_KEY } from '../../world/core';
 import type { Browser, Page } from '@playwright/test';
-
-// The new door is a previewed box's until A-04's switch PR (DL-BLD-58); keep-me.spec.ts holds the old /host flow.
-test.use({ coreEnv: { ENCORE_PREVIEW_UI: '1' } });
 
 // The admin URLs of 01 §2.2 a signed-out browser may not see; unbuilt ones are gated by the catch-all route.
 const GATED = ['/admin', '/admin?at=theo', '/admin/workers', '/admin/library/m-1', '/admin/storage', '/admin/access'];
@@ -174,21 +171,17 @@ test('ADM-SH-03 expiry: a revoked session goes back through sign-in, with the ba
 	await expect(page.getByRole('heading', { level: 1, name: 'Admin home' })).toBeVisible();
 });
 
-test.describe('not previewed', () => {
-	test.use({ coreEnv: {} });
-
-	test('DL-BLD-58: an unknown admin URL keeps the site-wide error page, not the new admin one', async ({
-		world,
-		browser
-	}) => {
-		const page = await freshPage(browser, world.baseURL);
-		await world.becomeHost(page);
-		const res = await page.goto('/admin/no-such-screen');
-		expect(res?.status()).toBe(404);
-		await expect(page.getByRole('heading', { level: 1, name: 'Not found' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Back to the room' })).toBeVisible();
-		await expect(page.locator('[data-region="admin-error"], [data-region="admin-shell"]')).toHaveCount(0);
-	});
+test('ENC-ADMA-090: signed in, an unknown admin URL is the admin error page inside the admin shell', async ({
+	world,
+	browser
+}) => {
+	const page = await freshPage(browser, world.baseURL);
+	await world.becomeHost(page);
+	const res = await page.goto('/admin/no-such-screen');
+	expect(res?.status()).toBe(404);
+	await expect(page.locator('[data-region="admin-shell"]')).toHaveCount(1);
+	await expect(page.locator('[data-region="admin-error"]')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Back to the room' })).toHaveCount(0);
 });
 
 // 00-shell §9.3 in full needs A-12's edited lyric line, the only admin form with a draft (ADM-SH-13); A-12 is not

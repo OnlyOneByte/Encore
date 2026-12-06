@@ -58,8 +58,9 @@ test('CLAIM 11 the phone faces arriving late shift nothing, and draw once cached
 		await new Promise((r) => setTimeout(r, hold));
 		await route.continue();
 	});
-	// An old screen a phone not in the room still sees: `/` and `/settings` send it to the new join (ENC-JOIN-090).
-	await page.goto('/metrics');
+	// An old screen: the machine scope, which the host's session opens without joining (`/` is the new Discover).
+	await world.becomeHost(page);
+	await page.goto('/settings/server');
 	await page.waitForTimeout(600);
 	const idle = await page.evaluate(() =>
 		[...document.fonts].filter((f) => f.family.startsWith('Encore') && f.status !== 'unloaded').map((f) => f.family)

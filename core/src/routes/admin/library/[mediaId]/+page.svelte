@@ -24,7 +24,7 @@
 	/** The store's refusal for the last save, said here (the phone layout's toast sink isn't on admin pages). */
 	let refusal = $state<string | null>(null);
 	let saving = $state(false);
-	// A re-time the save started holds the controls until its job leaves the admin queue (a previewed box's channel).
+	// A re-time the save started holds the controls until its job leaves the admin queue (the admin channel).
 	const working = $derived(
 		[...adminStore.queue.running, ...adminStore.queue.waiting].some((j) => j.mediaId === mediaId)
 	);

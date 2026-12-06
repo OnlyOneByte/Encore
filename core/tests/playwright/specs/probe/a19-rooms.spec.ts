@@ -57,10 +57,10 @@ test('A-19: the room, its host and locks; Release host asks first, then the room
 	}
 });
 
-test.describe('on a box without the preview (PH-01: A-19 switches with ENC-ADMA-090)', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('A-19 is not there yet: the admin gets a 404', async ({ world, browser }) => {
+	test('A-19 is live: the admin gets the page', async ({ world, browser }) => {
 		const page = await admin(world, browser);
-		expect((await page.goto('/admin/rooms'))?.status()).toBe(404);
+		expect((await page.goto('/admin/rooms'))?.status()).toBe(200);
 	});
 });

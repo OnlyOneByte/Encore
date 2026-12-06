@@ -130,12 +130,8 @@ test('CLAIM 1 every control reaches the tap floor and CLAIM 2 every field comput
 		/* THREE SETTINGS SURFACES, one per scope ROUTE, where this used to be one `goto` plus two clicks on an in-page
 			tab strip — and the middle of those three clicked the tab it was already on, so the YOU scope's controls
 			(the name field, the colour ring and the destructive confirm) were swept NOWHERE. They are swept here.
-			`/settings` IS the room scope. The host's door is swept as a guest sees it first, then this phone becomes
-			the host, because a guest reads the room and machine scopes inert. */
-		await page.context().clearCookies({ name: 'encore_admin' });
-		await surface('/host', async () => {
-			await page.goto('/host');
-		});
+			`/settings` IS the room scope. This phone becomes the host first, because a guest reads the room and
+			machine scopes inert. */
 		await world.becomeHost(page);
 		await surface('/settings', async () => {
 			await page.goto('/settings');
@@ -143,8 +139,9 @@ test('CLAIM 1 every control reaches the tap floor and CLAIM 2 every field comput
 		await surface('/settings/server', async () => {
 			await page.goto('/settings/server');
 		});
-		await surface('/metrics', async () => {
-			await page.goto('/metrics');
+		await surface('/admin/metrics', async () => {
+			await page.goto('/admin/metrics');
+			await page.getByRole('heading', { level: 1, name: 'Processing metrics' }).waitFor({ timeout: 15_000 });
 		});
 	}
 

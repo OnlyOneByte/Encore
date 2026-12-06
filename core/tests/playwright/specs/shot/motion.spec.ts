@@ -34,6 +34,7 @@ import { SETTLE_MS } from '$lib/transport-target';
 import { MAX_LYRICS_SCALE_PCT } from '$lib/contract';
 import { screenAct, screenRows } from '../../world/screens';
 import { saveWords } from '../../world/lyrics';
+import { t as tAdmin } from '$lib/copy/en-admin';
 
 /** `cleanup` runs after the capture, pass or fail: a row that starts a fake worker stops it there. */
 type Make = (browser: Browser, world: World, cleanup: (fn: () => Promise<unknown>) => void) => MotionScenario;
@@ -212,12 +213,13 @@ function deckToUp(width: number): Make {
 	};
 }
 
-/** The host's Reset phones confirm opening on /host, over a kept person (the reset itself never runs). */
+/** A-18's Sign out phones confirm opening over the kept person's account (the sign-out itself never runs). */
 function hostResetDialog(width: number): Make {
 	let host: Page | undefined;
+	let kept: { personId: string; name: string } | undefined;
 	return (browser, world, cleanup) => ({
 		name: `phone-host-reset-dialog-${width}`,
-		what: `Phone ${width}: the host's "Reset Theo's phones" confirm opening (encore-alert-in + encore-scrim-in, --motion-fast)`,
+		what: `Phone ${width}: A-18's "Sign out phones" confirm, a sheet rising over a dim backdrop`,
 		stepMs: 12,
 		scale: 1,
 		columns: 6,
@@ -226,19 +228,24 @@ function hostResetDialog(width: number): Make {
 				await keptPhone(browser, world, cleanup, width);
 				host = await world.openPhone(`Host${++joins}`);
 				await world.becomeHost(host);
+				const list = (await (await host.request.get('/api/admin/accounts')).json()) as {
+					data: { items: { personId: string; name: string }[] };
+				};
+				kept = list.data.items[0];
 			}
 			const page = await asSinger(browser, world, opts, host, width);
 			await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
-			await page.goto('/admin');
-			await expect(page.getByRole('button', { name: /^Reset .* phones$/ }).first()).toBeVisible();
+			await page.goto(`/admin/accounts/${kept!.personId}`);
+			await expect(page.locator('.setr', { hasText: tAdmin.admin.account.signIn.phones(kept!.name) })).toBeVisible();
 			await page.evaluate(() => document.fonts.ready.then(() => true));
 			return page;
 		},
 		trigger: async (page) => {
-			await page.getByRole('button', { name: /^Reset .* phones$/ }).click();
-			await page.locator('[role="alertdialog"]').waitFor({ state: 'attached' });
+			await page.locator('.setr', { hasText: tAdmin.admin.account.signIn.phones(kept!.name) }).click();
+			await page.locator('[role="alertdialog"]').waitFor({ state: 'visible', timeout: 5_000 });
 		},
-		subject: '[role="alertdialog"]',
+		// The sheet rises from below the screen (enc-rise), so its 0 ms frame shows none of it; the scrim is there from 0.
+		subject: '.enc-scrim',
 		observe: (page) => page.evaluate(() => ({ dialogOpen: !!document.querySelector('[role="alertdialog"]') }))
 	});
 }

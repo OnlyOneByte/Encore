@@ -458,28 +458,11 @@ export const PROFILE_SETTINGS = [
 ] as const;
 export type ProfileSetting = (typeof PROFILE_SETTINGS)[number];
 
-/** The ones the worker picks from its hardware when not set by hand; any other keeps a fixed default. A
- *  worker change that makes a setting pick itself adds it here (demucsJobs: one per 8 cores, #1284;
- *  concurrency from cores and RAM, warmup from free RAM and disk, vadThreads from cores, proposal 40; the warm
- *  separator from the device and free RAM). */
-export const PICKED_AT_BOOT: readonly ProfileSetting[] = [
-	'device',
-	'backend',
-	'threads',
-	'vadThreads',
-	'demucsJobs',
-	'concurrency',
-	'asrCompute',
-	'warmup',
-	'warmSeparator'
-];
-
 /** Mirrors the worker's `config.ASR_COMPUTE_TYPES`; anything else is dropped. */
 export const ASR_COMPUTE_TYPES = ['float32', 'float16', 'bfloat16', 'int8', 'int8_float16', 'int8_float32'] as const;
 
 /** The stage names core stores from `job:complete`'s `stages`: the coarse progress stages, the worker's timed steps
- *  (`stage_clock`, #1357), `fetch` for a fetch job, and `other`, where core sums a name it does not know. Each has
- *  a speed-page label. */
+ *  (`stage_clock`, #1357), `fetch` for a fetch job, and `other`, where core sums a name it does not know. */
 export const WORKER_STAGES = [
 	'downloading',
 	'separating',
@@ -500,7 +483,6 @@ export const WORKER_STAGES = [
 	'publish',
 	'other'
 ] as const;
-export type WorkerStage = (typeof WORKER_STAGES)[number];
 
 /** The SPLIT the core cannot see: only the worker observes a stage transition. */
 export interface StageTiming {

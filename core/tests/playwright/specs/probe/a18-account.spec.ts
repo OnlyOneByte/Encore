@@ -260,11 +260,11 @@ test('A-18 gate: signed out it sends you to sign in', async ({ world, browser })
 	await expect(page).toHaveURL(/\/admin\/sign-in/);
 });
 
-test.describe('on a box that isn’t previewed', () => {
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
 	test.use({ coreEnv: {} });
-	test('A-18 is a 404 there, even with the key', async ({ world, browser }) => {
+	test('A-18 is live: the admin gets the page', async ({ world, browser }) => {
+		await withLogin(world, 'Theo');
 		const page = await browserAs(browser, world, withKey);
-		const res = await page.goto('/admin/accounts/someone');
-		expect(res?.status()).toBe(404);
+		await open(page, await idOf(page, 'Theo'));
 	});
 });

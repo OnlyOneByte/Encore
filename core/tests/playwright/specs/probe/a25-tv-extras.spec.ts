@@ -234,3 +234,13 @@ test('A-25-AT-04, AT-05, AT-12: a TV turns one off in front of the open page; Tu
 		await worker.stop();
 	}
 });
+
+test.describe('on a box without the preview (ENC-ADMA-090)', () => {
+	test.use({ coreEnv: {} });
+	test('A-25 is live: the admin gets the page and its switches', async ({ world, browser }) => {
+		const page = await admin(world, browser);
+		expect((await page.goto('/admin/tv-extras'))?.status()).toBe(200);
+		await expect(page.getByRole('heading', { level: 1, name: k.title })).toBeVisible();
+		await expect(sw(page, LABELS[0]!)).toBeVisible();
+	});
+});
