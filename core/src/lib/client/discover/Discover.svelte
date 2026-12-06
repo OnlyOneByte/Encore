@@ -255,12 +255,13 @@
 			<!-- R4A-03: one heading row with Surprise me in it, so the first shelf stays above the fold. -->
 			<div class="top">
 				<h2 tabindex="-1">{d.titleLead}<span class="nm">{d.titleName(name)}</span>{d.titleEnd}</h2>
-				<!-- Shown once the lists say enough songs qualify (D-36), so it never flashes and goes. -->
-				{#if loaded && loaded.surprise !== false}
+				<!-- Shown once the lists say enough songs qualify (D-36), so it never flashes and goes; while they load
+				  its space is held, unseen, so the heading doesn't reflow when it comes. -->
+				{#if !loaded || loaded.surprise !== false}
 					<Button
 						variant="quiet"
 						size="tap"
-						class="surp"
+						class={loaded ? 'surp' : 'surp held'}
 						aria-label={d.surpriseLabel}
 						onclick={() => void surprise.open('/surprise')}
 						><Star aria-hidden="true" /><span class="surp-word">{d.surprise}</span></Button
@@ -412,6 +413,8 @@
 	}
 	.bd {
 		display: grid;
+		/* One column no wider than the phone, so a rail of crates scrolls in it, never widens the page. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--enc-space-lg);
 		padding: var(--enc-space-xs) var(--enc-space-base) var(--enc-space-xl);
 		min-width: 0;
@@ -435,6 +438,10 @@
 		min-height: var(--enc-size-tap-min);
 		padding: 0 var(--enc-space-md);
 		font-size: var(--enc-font-size-phone-small);
+	}
+	/* Hidden from sight, taps and the reading order until the lists say it can show. */
+	.top :global(.surp.held) {
+		visibility: hidden;
 	}
 	.top :global(.surp svg) {
 		width: var(--enc-size-icon-sm);

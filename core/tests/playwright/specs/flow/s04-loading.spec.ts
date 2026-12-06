@@ -30,6 +30,36 @@ async function atSize(page: Page, width: number, height: number, big: boolean): 
 	}, big);
 }
 
+test("S-04 §5: Discover's heading holds Surprise me's space while the lists load, so nothing moves when they come", async ({
+	world
+}) => {
+	const page = await world.openPhone('Sam');
+	const surprise = page.getByRole('button', { name: 'No idea? Surprise me' });
+	const head = page.locator('[data-region="discover-head"]');
+	// The heading's and Surprise me's boxes, where the status line starts (its words differ once the lists come), and
+	// the page's width: a rail of crates once widened it to 634 at 320, pushing Surprise me off the screen.
+	const boxes = async () => [
+		await head.locator('h2').boundingBox(),
+		await head.locator('.surp').boundingBox(),
+		(await head.locator('.status').boundingBox())?.y,
+		await page.evaluate(() => document.documentElement.scrollWidth)
+	];
+	for (const [width, height] of [SIZES[0], SIZES[1]])
+		for (const big of [false, true]) {
+			await page.setViewportSize({ width, height });
+			await page.goto('/?at=theo&state=loading', { waitUntil: 'commit' });
+			await expect(page.locator('[data-loading="shelf"]')).toBeVisible({ timeout: 5_000 });
+			await atSize(page, width, height, big);
+			// Held, it is neither seen, read nor tapped.
+			await expect(surprise).toHaveCount(0);
+			const held = await boxes();
+			await page.goto('/?at=theo');
+			await atSize(page, width, height, big);
+			await expect(surprise).toBeVisible();
+			await expect.poll(boxes, { message: `${width} × ${big ? 130 : 100} %` }).toEqual(held);
+		}
+});
+
 for (const [path, shape] of PAGES)
 	test(`S-04-AT-02: ${path}?state=loading shows its ${shape} skeleton and passes quality() at four widths × 100 and 130 %`, async ({
 		world
