@@ -138,7 +138,6 @@ test("between songs, the TV's T-05 says the making failed, then goes back to the
 }, testInfo) => {
 	test.setTimeout(120_000);
 	const tv = await world.openTv();
-	await tv.goto('/tv?ui=next');
 	const failing = await startFakeWorker(world, { fail: 'stems' });
 	try {
 		const ana = await world.openPhone('Ana');
