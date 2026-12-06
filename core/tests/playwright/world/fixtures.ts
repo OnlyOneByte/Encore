@@ -12,6 +12,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startCore, TEST_HOST_KEY, type Core } from './core';
+import { activeRoomCode } from './join';
 import { DEMO_LIBRARY, seedDemoLibrary, seedMadeLibrary, seedYoutubeSongs, type DemoTrack as SeedTrack } from './seed';
 import { SEL } from './selectors';
 import { en } from '$lib/copy/en';
@@ -148,13 +149,9 @@ export const test = base.extend<{
 			return page;
 		};
 
-		// Read while the room is guaranteed empty. A TV is not a room MEMBER — presence counts singers — so
-		// this does not spend the emptiness the attract panel depends on.
-		const probe = await newTvPage({ width: 1280, height: 720 });
-		await probe.goto('/tv');
-		const code = (await probe.locator(SEL.attractCode).first().innerText({ timeout: 20_000 })).trim();
-		await probe.context().close();
-		opened.pop();
+		// Read while the room is guaranteed empty, from the TV's server render with no socket: a page would take
+		// the TV seat before any spec's own TV does.
+		const code = await activeRoomCode(core.baseURL).catch(() => '');
 		// Loud, with the remedy: an empty code turns every join below into a pane timeout that reads as a UI
 		// bug rather than an environment one.
 		expect(
@@ -191,7 +188,7 @@ export const test = base.extend<{
 			joinAs,
 			openTv: async () => {
 				const page = await newTvPage({ width: 1920, height: 1080 });
-				await page.goto(`/tv?room=${encodeURIComponent(code)}`);
+				await page.goto(`/tv?ui=next&room=${encodeURIComponent(code)}`);
 				return page;
 			},
 			openPhone: async (name, options) => {
