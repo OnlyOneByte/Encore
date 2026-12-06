@@ -820,6 +820,53 @@ export const t = {
 			failed: "Couldn't release the host. Try again.",
 			note: "Admin isn't the host. Take host from your own phone like anyone."
 		},
+		// A-14 §8: Network and joining.
+		network: {
+			title: 'Network and joining',
+			sub: "The address on the TV's QR, and whether phones can reach it.",
+			reach: {
+				ok: 'Phones can reach the box',
+				okLine: (t: string) => `Checked from this browser at ${t}.`,
+				no: "Phones can't reach the box",
+				noLine: (a: string) =>
+					`This browser couldn't open ${a}. Check the address and that phones are on the same Wi-Fi.`,
+				split: "The box reached itself; this browser couldn't."
+			},
+			check: 'Check again',
+			checking: 'Checking…',
+			https: {
+				ok: 'Secure address (https)',
+				okLine: 'Every phone feature works.',
+				http: 'Phones join over plain http',
+				httpLine:
+					"Joining works. Phone browsers turn off Copy link and keeping the screen awake, and the TV's browser can't change key, without https."
+			},
+			address: {
+				title: 'Join address',
+				proxy: 'Through your https proxy',
+				lan: 'This machine on the Wi-Fi',
+				env: 'From ENCORE_PUBLIC_ORIGIN',
+				saved: 'Saved · the TV shows the new QR'
+			},
+			join: {
+				title: 'How guests join',
+				code: (c: string) => `Room code ${c}`,
+				noRoom: 'No room is open yet.',
+				making: 'Making a code…'
+			},
+			newCode: {
+				row: 'Make a new room code',
+				help: 'Phones already in stay in',
+				title: 'Make a new room code?',
+				body: 'The TV shows a new QR. Phones already in stay in. Anyone with the old code sees "That code has ended".',
+				yes: 'New code',
+				done: (c: string) => `New code ${c}`
+			},
+			hiddenBy: (name: string, role: string) => `Hidden on phones by ${name} (${role})`,
+			failed: "Couldn't save · Try again",
+			loadFailed: 'Couldn’t load this',
+			retry: 'Try again'
+		},
 		// A-13 §8: Storage.
 		storage: {
 			title: 'Storage',
